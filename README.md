@@ -65,7 +65,31 @@ The [documentation index](docs/README.md) is the place to start. It is organised
 
 ## Platform status
 
-Swealium 0.1.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows. The mobile apps have not yet been run on devices in CI. The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified.
+Swealium 0.1.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows.
+
+✅ supported and exercised in CI · ⚠️ available but preview or not yet exercised · ❌ not supported
+
+| Platform | Status | Architectures / ABIs | Minimum version | Notes |
+| --- | :---: | --- | --- | --- |
+| Windows | ✅ | x64 ✅ · x86 ⚠️ · ARM64 ⚠️ | Windows 10 | x64 is tested in CI and with real windows; x86 and ARM64 native binaries ship but are not run in CI |
+| Linux (glibc) | ✅ | x64 ✅ · ARM64 ⚠️ · ARM32 ⚠️ · x86 ⚠️ | Distributions supported by .NET 10 | X11 and Wayland through SDL; needs a graphical session and fontconfig. CI runs headless on Ubuntu x64 |
+| Linux (musl / Alpine) | ❌ | — | — | The SDL3 binding ships no musl binaries |
+| macOS | ✅ | x64 ✅ · Apple silicon ⚠️ | Versions supported by .NET 10 | CI runs on Intel (`macos-15-intel`); the arm64 binaries ship but are not run in CI |
+| Android | ⚠️ | arm64-v8a ✅ · x86_64 ✅ · armeabi-v7a ⚠️ · x86 ⚠️ | Android 7.0 (API 24) | Preview. CI builds the sample APK and checks its native libraries; not yet run on a device or emulator |
+| iOS / iPadOS | ⚠️ | Device arm64 ⚠️ · Simulator x64 ✅ · Simulator arm64 ⚠️ | iOS 15 | Preview. CI builds the simulator app with Xcode 26; device builds need your own signing |
+| Mac Catalyst, tvOS, visionOS | ❌ | — | — | No native binaries for these targets yet |
+| WebAssembly / browser | ❌ | — | — | No browser host |
+| NativeAOT and trimming | ❌ | — | — | Not supported release configurations yet |
+
+| Graphics backend | Status | Platforms | Notes |
+| --- | :---: | --- | --- |
+| OpenGL 3.3 core (Skia GPU) | ✅ | Windows, Linux | Default when `HardwareAcceleration` is on; falls back to CPU automatically if a context cannot be created |
+| OpenGL 3.2 core (Skia GPU) | ✅ | macOS | Works, but Apple has deprecated OpenGL |
+| OpenGL ES 3.0 (Skia GPU) | ⚠️ | Android, iOS | Preview; rendering pauses while the app is in the background |
+| CPU raster (Skia) | ✅ | All platforms | Used when acceleration is off or unavailable, and by the headless test mode |
+| Direct3D, Metal, Vulkan | ❌ | — | Not implemented; GPU rendering goes through OpenGL only |
+
+The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified; [mobile](docs/mobile.md) covers Android and iOS setup, and [rendering](docs/rendering.md) the GPU and fallback paths.
 
 CheckBox and RadioButton live on `main` and will ship with the next NuGet release.
 

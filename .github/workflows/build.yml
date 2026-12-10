@@ -159,7 +159,13 @@ jobs:
       - name: Install Android SDK platform dependencies
         run: dotnet build samples/Swealium.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
       - name: Build the Android sample APK
-        run: dotnet build samples/Swealium.Android -c Debug -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory="$ANDROID_HOME"
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet build samples/Swealium.Android -c Debug -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory="$ANDROID_HOME" 2>&1 | tee build.log || {
+            grep -E "error|Error" build.log | sort -u | head -n 20 | sed 's/^/::error title=Android build::/'
+            exit 1
+          }
       - name: Verify packaged native libraries
         shell: bash
         run: |
@@ -183,16 +189,33 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - name: Select the newest installed Xcode 26
+      - name: Install the .NET iOS workload
+        run: dotnet workload install ios
+      - name: Select the Xcode the iOS workload was built against
+        # Microsoft.iOS.Sdk's version starts with the iOS SDK it targets (26.2.x needs the Xcode that ships iOS 26.2),
+        # and the build refuses any other Xcode. Prefer that exact Xcode, then the newest installed one.
         run: |
-          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          root="${DOTNET_ROOT:-$(dirname "$(command -v dotnet)")}"
+          sdk=$(ls -d "$root"/packs/Microsoft.iOS.Sdk.*/* 2>/dev/null | sort -V | tail -n 1)
+          ios=$(basename "$sdk" | cut -d. -f1-2)
+          echo "iOS SDK pack: $sdk (targets iOS $ios)"
+          ls -d /Applications/Xcode*.app
+          xcode=$(ls -d /Applications/Xcode_${ios}.app /Applications/Xcode_${ios}.*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
+          if [ -z "$xcode" ]; then
+            xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)
+            echo "::warning title=Xcode::No Xcode for iOS $ios is installed; using $xcode"
+          fi
           echo "Using $xcode"
           sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
-      - name: Install the .NET iOS workload
-        run: dotnet workload install ios
       - name: Build the iOS simulator app
-        run: dotnet build samples/Swealium.iOS -c Debug -r iossimulator-x64
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet build samples/Swealium.iOS -c Debug -r iossimulator-x64 2>&1 | tee build.log || {
+            grep -E "error|Error" build.log | sort -u | head -n 20 | sed 's/^/::error title=iOS build::/'
+            exit 1
+          }
       - name: Verify the app bundle
         run: |
           app=$(find samples/Swealium.iOS/bin/Debug -name 'Swealium.iOS.app' -type d | head -n 1)

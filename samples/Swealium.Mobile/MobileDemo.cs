@@ -2,6 +2,17 @@ using Swealium;
 using Swealium.Graphics;
 using Swealium.Input;
 using Swealium.UI;
+// Android and iOS projects import platform namespaces implicitly (Android.Widget has its own Button,
+// CheckBox and RadioButton), so pin the Swealium types this shared file uses.
+using Button = Swealium.UI.Button;
+using CheckBox = Swealium.UI.CheckBox;
+using RadioButton = Swealium.UI.RadioButton;
+using TextBox = Swealium.UI.TextBox;
+using Text = Swealium.UI.Text;
+using Container = Swealium.UI.Container;
+using ScrollContainer = Swealium.UI.ScrollContainer;
+using Color = Swealium.Graphics.Color;
+using Point = Swealium.Graphics.Point;
 
 namespace Swealium.MobileSample;
 
