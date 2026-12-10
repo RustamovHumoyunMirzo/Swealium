@@ -78,8 +78,13 @@ public partial class RenderSurface
         }
         return sharedImage;
     }
-    /// <summary>Translate the backend-agnostic descriptor into Skia's backend texture.</summary>
+    /// <summary>Translate the backend-agnostic descriptor into Skia's backend texture, or null when this platform's Skia lacks the backend.</summary>
     internal static GRBackendTexture? CreateBackendTexture(GpuTextureDescriptor d)
+    {
+        try { return CreateBackendTextureCore(d); }
+        catch (Exception error) when (error is InvalidOperationException or NotSupportedException or EntryPointNotFoundException) { return null; }
+    }
+    private static GRBackendTexture? CreateBackendTextureCore(GpuTextureDescriptor d)
     {
         bool mips = d.MipMapped != 0;
         return d.Backend switch

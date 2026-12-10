@@ -227,11 +227,11 @@ internal static unsafe class RenderSurfaceTests
 
         // Backend-agnostic translation into Skia's texture descriptions. (Direct3D and Metal handles are retained COM/Objective-C
         // objects, so they can only be translated with live ones.)
-        foreach (var descriptor in new[] { GpuTextureDescriptor.OpenGL(3, 8, 8), GpuTextureDescriptor.Vulkan(0x1234, 8, 8, 37) })
-        {
-            using var backend = RenderSurface.CreateBackendTexture(descriptor);
-            Check(backend is { Width: 8, Height: 8 }, $"{descriptor.Backend} descriptors translate");
-        }
+        using (var gl = RenderSurface.CreateBackendTexture(GpuTextureDescriptor.OpenGL(3, 8, 8)))
+            Check(gl is { Width: 8, Height: 8 }, "OpenGL descriptors translate");
+        // Skia builds without Vulkan (such as macOS) report it as unavailable instead of throwing.
+        using (var vulkan = RenderSurface.CreateBackendTexture(GpuTextureDescriptor.Vulkan(0x1234, 8, 8, 37)))
+            Check(vulkan is null || vulkan is { Width: 8, Height: 8 }, "Vulkan descriptors translate or are reported unavailable");
     }
 
     // ---- C API -------------------------------------------------------------------------
