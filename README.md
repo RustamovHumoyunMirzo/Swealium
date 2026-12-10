@@ -2,14 +2,11 @@
 
 [![Build and smoke test](https://github.com/RustamovHumoyunMirzo/Swealium/actions/workflows/build.yml/badge.svg)](https://github.com/RustamovHumoyunMirzo/Swealium/actions/workflows/build.yml)
 [![NuGet version](https://img.shields.io/nuget/v/Swealium.svg)](https://www.nuget.org/packages/Swealium)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A .NET 10 retained-mode GUI framework using SDL3 windowing and SkiaSharp GPU rendering with CPU fallback. Public drawing, layout, input, window, and native-interop types belong to Swealium.
+**Swealium is a retained-mode desktop GUI framework for .NET 10.** You build a tree of widgets, and Swealium handles layout, input, focus, text, and drawing for you — on the GPU through SkiaSharp, with an automatic CPU fallback, and on top of SDL3 for windows and native input.
 
-```sh
-dotnet add package Swealium --version 0.1.0
-```
-
-Managed dependencies and SDL3/Skia/HarfBuzz native assets restore automatically. Linux desktop prerequisites and platform boundaries are covered in the [installation guide](docs/getting-started.md).
+It is written for developers who want a small, readable UI layer they can actually understand end to end: no XAML, no designer, no hidden runtime. Your UI is plain C# objects, and every public behavior is documented and covered by tests.
 
 ```csharp
 using Swealium;
@@ -25,33 +22,65 @@ SwealiumApplication.Run(new WindowOptions { Title = "Hello" }, window =>
 });
 ```
 
+## Getting started
+
 ```sh
-dotnet run --project samples/Swealium.Sample
-dotnet run --project tests/Swealium.Tests -c Release
-dotnet pack src/Swealium -c Release -o artifacts
+dotnet add package Swealium
 ```
 
-**[Full documentation](docs/README.md)** · [Getting started](docs/getting-started.md) · [API contracts](docs/api/windowing.md) · [Complete API signatures](docs/api/reference.md)
+On Windows and macOS there is nothing else to install: the managed dependencies and the native SDL3, Skia, and HarfBuzz binaries are restored with the package. Linux needs a graphical session and fontconfig; the [getting-started guide](docs/getting-started.md) walks through it and builds a first real window step by step.
 
-- [Layout and rounded corners](docs/layout.md)
-- [Every widget, scrolling, and customizable scrollbars](docs/widgets/README.md)
-- [Widget effects: blur, glass, shadows, and custom hooks](docs/effects.md)
-- [AnimatorContext and UI-thread animations](docs/animation.md)
-- [Grid rows, columns, and spans](docs/grid.md)
-- [Shaped text, HTML markup, editing, and IME](docs/text.md)
-- [Fonts, OpenType features, and variable-font drawing](docs/fonts.md)
-- [Bitmaps, image formats, SVG, and vector paths](docs/images-and-vectors.md)
-- [System and custom bitmap cursors](docs/cursors.md)
-- [Input and focus](docs/input.md)
-- [Multiple pointers](docs/multiple-pointers.md) · [Accessibility bridge boundary](docs/accessibility.md)
-- [Gradients in existing Color properties](docs/gradients.md)
-- [DrawingCanvas and large point datasets](docs/widgets/drawing-canvas.md)
-- [Drawing and custom widgets](docs/custom-widgets.md)
-- [Multiple windows and controls](docs/windows.md)
-- [Dialogs and native message boxes](docs/dialogs.md)
-- [Portable IDs and borrowed native handles](docs/native-interop.md)
-- [Platform/deployment status](docs/platforms.md)
+## What you get
 
-Version 0.1.0 targets desktop applications on .NET 10. Windows x64 is locally verified; Linux/macOS are checked in CI. iOS/Android application hosts are not implemented. See the platform guide for dependencies and current limitations.
+**Layout that stays out of your way.** Vertical, horizontal, overlay, and absolute stacks; a [Grid](docs/grid.md) with fixed, content, and fractional tracks; wrapping flow; weights, min/max constraints, margins, padding, and rounded corners that also shape hit testing. See [layout](docs/layout.md).
 
-[Rendering settings and GPU acceleration](docs/rendering.md) · Application defaults and per-context anti-aliasing.
+**A focused set of widgets.** [Button](docs/widgets/button.md), [CheckBox](docs/widgets/check-box.md), [RadioButton](docs/widgets/radio-button.md), [Text](docs/widgets/text.md), [TextBox](docs/widgets/text-box.md), [List](docs/widgets/list.md), [ScrollContainer](docs/widgets/scroll-container.md), [Image](docs/widgets/image.md), [VectorGraphics](docs/widgets/vector-graphics.md), and an immediate-mode [DrawingCanvas](docs/widgets/drawing-canvas.md) that renders 100K+ points per frame. Every one is a normal class you can subclass, restyle, or replace — the [widget hub](docs/widgets/README.md) covers them all.
+
+**Real text.** Shaping, bidirectional text, font fallback, a small HTML subset for styled runs, selectable labels, and a full editor with undo, clipboard, and IME composition. Load your own fonts and use OpenType features and variable axes. See [text](docs/text.md) and [fonts](docs/fonts.md).
+
+**Input done properly.** Mouse, touch, and pen as separate pointers with their own capture and hover, keyboard focus with Tab navigation, routed and bubbling events, and custom or system cursors. See [input](docs/input.md) and [multiple pointers](docs/multiple-pointers.md).
+
+**Polish when you want it.** [Gradients](docs/gradients.md) anywhere a color is accepted, blur and glass [effects](docs/effects.md), drop shadows, ripples, transforms, outlines, and a UI-thread [animation](docs/animation.md) clock with easing.
+
+**Desktop plumbing.** Multiple and owned windows, modal dialogs with async results, native message boxes, borrowed native handles for interop, and an [accessibility](docs/accessibility.md) snapshot/action layer ready for a platform bridge.
+
+## See it running
+
+The sample app contains a demo for each area. Clone the repository and run any of them:
+
+```sh
+dotnet run --project samples/Swealium.Sample                      # layout, windows, and dialogs
+dotnet run --project samples/Swealium.Sample -- --toggle-demo     # check boxes and radio buttons
+dotnet run --project samples/Swealium.Sample -- --text-demo       # shaping and editing
+```
+
+Other flags: `--scroll-demo`, `--media-demo`, `--gradient-demo`, `--selection-demo`, `--list-demo`, `--transform-demo`, `--outline-demo`, `--canvas-demo`, `--effects-demo`, `--animation-demo`, `--ripple-demo`, and `--font-demo`.
+
+## Documentation
+
+The [documentation index](docs/README.md) is the place to start. It is organised as task guides (how do I lay out a form, handle a drag, load a font?) backed by contract pages that state defaults, edge cases, and exceptions precisely. The [complete API reference](docs/api/reference.md) is generated from the compiled assembly, and CI fails if it drifts.
+
+## Platform status
+
+Swealium 0.1.0 targets desktop applications on .NET 10. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS; Windows x64 has also been verified with real, visible windows. iOS and Android hosts are not implemented yet. The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified.
+
+CheckBox and RadioButton live on `main` and will ship with the next NuGet release.
+
+## Building from source
+
+You need the .NET 10 SDK and Python 3 (for the documentation checks).
+
+```sh
+dotnet build -c Release
+dotnet run --project tests/Swealium.Tests -c Release     # rendering, input, and layout tests (headless)
+dotnet run --project tools/Swealium.Docs -c Release      # regenerate docs/api/reference.md
+python tools/check_docs.py                               # verify links, anchors, and diagrams
+```
+
+## Contributing
+
+Issues and pull requests are welcome. If you change public API, regenerate the API reference and update the matching guide — [maintaining documentation](docs/maintenance.md) explains how, and [releasing](docs/releasing.md) covers versioning and NuGet publishing. New widgets need their own page under `docs/widgets/`; the docs tool refuses to run otherwise.
+
+## License
+
+Swealium is released under the [Apache License 2.0](LICENSE). Third-party dependencies keep their own licenses, listed in the [platform guide](docs/platforms.md#dependencies).
