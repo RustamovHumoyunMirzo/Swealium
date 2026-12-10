@@ -65,7 +65,7 @@ The [documentation index](docs/README.md) is the place to start. It is organised
 
 ## Platform status
 
-Swealium 0.1.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows.
+Swealium 0.5.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows.
 
 ✅ supported and exercised in CI · ⚠️ available but preview or not yet exercised · ❌ not supported
 
@@ -91,7 +91,7 @@ Swealium 0.1.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iO
 
 The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified; [mobile](docs/mobile.md) covers Android and iOS setup, and [rendering](docs/rendering.md) the GPU and fallback paths.
 
-CheckBox and RadioButton live on `main` and will ship with the next NuGet release.
+Version 0.5.0 adds CheckBox and RadioButton, drag and drop, and Android and iOS support (preview). If NuGet still lists 0.1.0, these are on `main` and arrive with the 0.5.0 package.
 
 ## Building from source
 

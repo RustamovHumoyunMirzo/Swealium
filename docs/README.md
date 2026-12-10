@@ -1,6 +1,6 @@
 # Swealium documentation
 
-Documentation for **0.1.0 / .NET 10**. This describes the implemented API in this repository, including its current limitations. Swealium is a retained-mode GUI foundation with GPU drawing and CPU raster fallback, SDL3 platform integration, explicit UI-thread ownership, and a small widget set.
+Documentation for **0.5.0 / .NET 10**. This describes the implemented API in this repository, including its current limitations. Swealium is a retained-mode GUI foundation with GPU drawing and CPU raster fallback, SDL3 platform integration, explicit UI-thread ownership, and a small widget set.
 
 ## Start here
 

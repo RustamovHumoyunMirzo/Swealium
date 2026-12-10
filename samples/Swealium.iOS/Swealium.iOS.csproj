@@ -9,7 +9,7 @@
     <ApplicationId>dev.swealium.sample</ApplicationId>
     <ApplicationTitle>Swealium</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.5.0</ApplicationDisplayVersion>
     <!-- Platform SDK warnings vary between workload releases; keep the sample buildable across them. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>

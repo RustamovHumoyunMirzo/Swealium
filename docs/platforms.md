@@ -54,7 +54,7 @@ Mobile apps need the Android or iOS workload, the platform SDKs, signing for dev
 dotnet pack src/Swealium -c Release -o artifacts
 ```
 
-The package ID is Swealium and current version is 0.1.0. The package declares Apache-2.0, publisher/repository metadata, XML documentation, and transitive runtime dependencies. The matching .snupkg supplies portable debug symbols and Source Link metadata. README, LICENSE and the documentation tree are included in the archive; sample/test fonts are excluded.
+The package ID is Swealium and current version is 0.5.0. The package declares Apache-2.0, publisher/repository metadata, XML documentation, and transitive runtime dependencies. The matching .snupkg supplies portable debug symbols and Source Link metadata. README, LICENSE and the documentation tree are included in the archive; sample/test fonts are excluded.
 
 Published GitHub releases run the [NuGet release workflow](releasing.md). The release tag must match the project version. Tests on Windows/Linux/macOS and a separate NuGet-only consumer must succeed before publication. Users install a single Swealium PackageReference; its dependencies resolve transitively, including the packaged native binaries for supported RIDs. OS graphics drivers, display services and fonts remain platform prerequisites.
 

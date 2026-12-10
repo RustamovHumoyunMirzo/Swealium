@@ -189,30 +189,22 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - name: Install the .NET iOS workload
-        run: dotnet workload install ios
-      - name: Select the Xcode the iOS workload was built against
-        # Microsoft.iOS.Sdk's version starts with the iOS SDK it targets (26.2.x needs the Xcode that ships iOS 26.2),
-        # and the build refuses any other Xcode. Prefer that exact Xcode, then the newest installed one.
+      - name: Choose the iOS workload matching an installed Xcode
+        # The newest iOS workload often requires an Xcode the runner image does not ship yet, so pin the workload
+        # to the newest release whose Xcode is installed, then select that Xcode.
+        run: python3 tools/select_ios_workload.py rollback.json
+      - name: Select Xcode and install the pinned iOS workload
         run: |
-          root="${DOTNET_ROOT:-$(dirname "$(command -v dotnet)")}"
-          sdk=$(ls -d "$root"/packs/Microsoft.iOS.Sdk.*/* 2>/dev/null | sort -V | tail -n 1)
-          ios=$(basename "$sdk" | cut -d. -f1-2)
-          echo "iOS SDK pack: $sdk (targets iOS $ios)"
-          ls -d /Applications/Xcode*.app
-          xcode=$(ls -d /Applications/Xcode_${ios}.app /Applications/Xcode_${ios}.*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
-          if [ -z "$xcode" ]; then
-            xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)
-            echo "::warning title=Xcode::No Xcode for iOS $ios is installed; using $xcode"
-          fi
-          echo "Using $xcode"
-          sudo xcode-select -s "$xcode/Contents/Developer"
+          sudo xcode-select -s "$IOS_XCODE/Contents/Developer"
           xcodebuild -version
+          dotnet workload config --update-mode manifests
+          dotnet workload install ios --from-rollback-file rollback.json
+          dotnet workload list
       - name: Build the iOS simulator app
         shell: bash
         run: |
           set -o pipefail
-          dotnet build samples/Swealium.iOS -c Debug -r iossimulator-x64 2>&1 | tee build.log || {
+          dotnet build samples/Swealium.iOS -c Debug -r iossimulator-x64 $IOS_BUILD_PROPERTIES 2>&1 | tee build.log || {
             grep -E "error|Error" build.log | sort -u | head -n 20 | sed 's/^/::error title=iOS build::/'
             exit 1
           }
