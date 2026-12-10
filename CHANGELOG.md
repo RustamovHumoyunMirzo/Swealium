@@ -2,7 +2,7 @@
 
 All notable changes to Swealium are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). While the version is below 1.0, minor releases may include breaking API changes; they are listed under **Changed** or **Removed**.
 
-## [0.5.0] - Unreleased
+## [0.5.0] - 2026-12-10
 
 ### Added
 
@@ -71,5 +71,5 @@ First public release on NuGet.
 
 - Native font-data ownership and cross-platform loading of font collection faces.
 
-[0.5.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.1.0...HEAD
+[0.5.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/RustamovHumoyunMirzo/Swealium/releases/tag/v0.1.0
