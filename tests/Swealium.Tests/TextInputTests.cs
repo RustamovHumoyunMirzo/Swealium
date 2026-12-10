@@ -56,8 +56,10 @@ internal static class TextInputTests
         var box=new TextBox{Width=200,Height=40,Text="",Background=Color.White,CaretColor=new(220,0,0),CaretWidth=4,CaretBlinkInterval=TimeSpan.Zero};
         var (input,root)=Host(box,200,40);Check(input.FocusedWidget==box,"Box is focused");
         surface.Canvas.Clear(SKColors.Black);WidgetRenderer.Render(surface.Canvas,root);
-        int red=0;for(int x=0;x<20;x++)for(int y=0;y<40;y++){var c=bitmap.GetPixel(x,y);if(c.Red>180&&c.Green<60&&c.Blue<60)red++;}
-        Check(red>=40,$"A 4-unit caret is drawn in CaretColor ({red} red pixels)");
+        // Caret height follows the platform font's line height, so check its width and that it is visible, not a pixel total.
+        var columns=new HashSet<int>();var rows=new HashSet<int>();int red=0;
+        for(int x=0;x<20;x++)for(int y=0;y<40;y++){var c=bitmap.GetPixel(x,y);if(c.Red>180&&c.Green<60&&c.Blue<60){red++;columns.Add(x);rows.Add(y);}}
+        Check(columns.Count is >=2 and <=5&&rows.Count>=6,$"A 4-unit caret is drawn in CaretColor ({columns.Count} columns, {rows.Count} rows, {red} pixels)");
         box.IsCaretVisible=false;surface.Canvas.Clear(SKColors.Black);WidgetRenderer.Render(surface.Canvas,root);
         red=0;for(int x=0;x<20;x++)for(int y=0;y<40;y++){var c=bitmap.GetPixel(x,y);if(c.Red>180&&c.Green<60&&c.Blue<60)red++;}
         Check(red==0,"IsCaretVisible=false hides the caret");
