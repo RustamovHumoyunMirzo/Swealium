@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 using Swealium.Native;
@@ -20,6 +21,46 @@ internal sealed class GpuWindowSurface : IDisposable
     private SKSurface? surface;
     private GetInteger? getInteger;
     private int width,height,framebuffer;
+    private GlInterop? glInterop;
+    private bool glInteropLoaded;
+    private readonly HashSet<GpuTextureResource> resources=[];
+    private readonly ConcurrentQueue<GpuTextureResource> released=new();
+    /// <summary>The device whose frame or activation scope is running on this thread, so drawing can tell GPU canvases apart.</summary>
+    [ThreadStatic] internal static GpuWindowSurface? Current;
+    internal GRContext Context=>device??throw new ObjectDisposedException(nameof(GpuWindowSurface));
+    internal nint GlContext=>context;
+    internal bool IsDisposed=>context==0;
+    internal static GraphicsBackend Backend=>GraphicsBackend.OpenGL;
+    /// <summary>Raw GL entry points for native interop, or null when the driver lacks them (Skia-managed textures still work).</summary>
+    internal GlInterop? Gl
+    {
+        get
+        {
+            if(!glInteropLoaded){glInteropLoaded=true;try{glInterop=new GlInterop();}catch(NotSupportedException){glInterop=null;}}
+            return glInterop;
+        }
+    }
+    /// <summary>Make this device's context current (and Current) until disposed, restoring whatever was current before.</summary>
+    internal ActivationScope Activate()
+    {
+        ObjectDisposedException.ThrowIf(context==0,this);
+        var scope=new ActivationScope(this);
+        MakeCurrent();Current=this;DrainReleased();
+        return scope;
+    }
+    internal readonly struct ActivationScope:IDisposable
+    {
+        private readonly CurrentScope gl;
+        private readonly GpuWindowSurface? previous;
+        internal ActivationScope(GpuWindowSurface device){gl=new CurrentScope(0);previous=Current;}
+        public void Dispose(){Current=previous;gl.Dispose();}
+    }
+    internal void Track(GpuTextureResource resource)=>resources.Add(resource);
+    /// <summary>Thread-safe: queue a resource whose owner was collected; it is freed the next time this context is current.</summary>
+    internal void Release(GpuTextureResource resource)=>released.Enqueue(resource);
+    /// <summary>Free a resource now. The context must be current.</summary>
+    internal void Free(GpuTextureResource resource){if(resources.Remove(resource))resource.Free(Gl);}
+    private void DrainReleased(){while(released.TryDequeue(out var resource))Free(resource);}
     internal readonly struct CurrentScope : IDisposable
     {
         private readonly nint window, context;
@@ -71,6 +112,7 @@ internal sealed class GpuWindowSurface : IDisposable
     {
         MakeCurrent();
         if(device!.IsAbandoned)throw new InvalidOperationException("The GPU device was lost.");
+        DrainReleased();
         Sdl.Check(Sdl.SDL_GetWindowSizeInPixels(window,out int w,out int h));
         if(w<=0||h<=0)return null;
         int fbo=OperatingSystem.IsIOS() ? checked((int)Sdl.SDL_GetNumberProperty(Sdl.SDL_GetWindowProperties(window),"SDL.window.uikit.opengl.framebuffer",0)) : 0;
@@ -112,8 +154,40 @@ internal sealed class GpuWindowSurface : IDisposable
         // If the platform lost the context, abandon GPU resources rather than using another window's device.
         bool current=Sdl.SDL_GL_MakeCurrent(window,context);
         if(!current)device?.AbandonContext();
+        // Move live render textures back to CPU memory so they keep their pixels, then free every GPU resource.
+        var previousDevice=Current;Current=this;
+        try
+        {
+            foreach(var resource in resources.ToArray())
+            {
+                if(current)try{resource.Owner?.DeviceLost(resource);}catch(Exception error) when (error is InvalidOperationException or NotSupportedException){}
+                else resource.Owner?.DeviceLost(resource,readBack:false);
+                resource.Free(current?Gl:null);
+            }
+            resources.Clear();released.Clear();
+        }
+        finally{Current=previousDevice;}
         surface?.Dispose();surface=null;target?.Dispose();target=null;
         device?.Dispose();device=null;gl?.Dispose();gl=null;
         _=Sdl.SDL_GL_DestroyContext(context);context=0;
+    }
+}
+
+/// <summary>A GPU render target owned by one device: Skia's surface plus the GL objects behind it, when Swealium created them.</summary>
+internal sealed class GpuTextureResource(GpuWindowSurface device,SKSurface surface,uint texture,uint framebuffer,uint depthStencil,RenderTexture owner)
+{
+    private readonly WeakReference<RenderTexture> owner=new(owner);
+    internal GpuWindowSurface Device {get;}=device;
+    internal SKSurface Surface {get;}=surface;
+    internal uint Texture {get;}=texture;
+    internal uint Framebuffer {get;set;}=framebuffer;
+    internal uint DepthStencil {get;set;}=depthStencil;
+    internal RenderTexture? Owner=>owner.TryGetTarget(out var target)?target:null;
+    private bool freed;
+    internal void Free(GlInterop? gl)
+    {
+        if(freed)return;freed=true;
+        Surface.Dispose();
+        gl?.Delete(Texture,Framebuffer,DepthStencil);
     }
 }

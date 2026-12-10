@@ -49,6 +49,9 @@ public abstract class DrawingContext
     public virtual void StrokePath(VectorPath path,Color color,float width=1,PathLineCap cap=PathLineCap.Flat,PathLineJoin join=PathLineJoin.Miter)=>throw new NotSupportedException("This drawing context does not implement vector paths.");
     public virtual void DrawBitmap(Bitmap bitmap,Rect destination,Rect? source=null,float opacity=1,BitmapInterpolation interpolation=BitmapInterpolation.Linear,Rect? clip=null)=>
         throw new NotSupportedException("This drawing context does not implement bitmaps.");
+    /// <summary>Draw a render texture's current contents. <paramref name="source"/> is in texture pixels.</summary>
+    public virtual void DrawRenderTexture(RenderTexture texture,Rect destination,Rect? source=null,float opacity=1,BitmapInterpolation interpolation=BitmapInterpolation.Linear,Rect? clip=null)=>
+        throw new NotSupportedException("This drawing context does not implement render textures.");
     public void DrawBitmap(Bitmap bitmap,Point origin,float opacity=1,BitmapInterpolation interpolation=BitmapInterpolation.Linear)=>
         DrawBitmap(bitmap,new Rect(origin.X,origin.Y,bitmap.Width,bitmap.Height),opacity:opacity,interpolation:interpolation);
     public virtual void DrawTextLayout(TextLayout layout, Point origin, TextSelection? selection = null, Color? selectionColor = null, Rect? clip = null) =>

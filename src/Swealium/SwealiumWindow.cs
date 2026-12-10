@@ -219,6 +219,8 @@ public partial class SwealiumWindow : IDisposable
         if (rendering) throw new InvalidOperationException("Rendering cannot be reentered.");
         if (!IsVisible || IsMinimized) return;
         using var previousGpuContext = gpu is null ? default(GpuWindowSurface.CurrentScope) : new GpuWindowSurface.CurrentScope(0);
+        var previousDevice = GpuWindowSurface.Current;
+        GpuWindowSurface.Current = gpu;
         rendering = true;
         try
         {
@@ -272,7 +274,7 @@ public partial class SwealiumWindow : IDisposable
                 Sdl.Check(Sdl.SDL_RenderPresent(renderer));
             }
         }
-        finally { rendering = false; }
+        finally { rendering = false; GpuWindowSurface.Current = previousDevice; }
     }
     private void ResizeSurface(int width, int height)
     {

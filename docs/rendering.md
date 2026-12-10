@@ -40,6 +40,10 @@ Fallback handles initialization failure. Later device loss/presentation errors p
 
 Bitmap drawing, image decoding, text layout/shaping, and vector recording remain CPU operations. Image/vector playback can use the window GPU backend. Resource ownership and frame-scoped DrawingContext rules are identical on both paths.
 
+## Low-level rendering
+
+[RenderSurface and RenderTexture](render-surfaces.md) give you pixels directly: offscreen textures that live in GPU memory on accelerated windows and CPU memory otherwise, native OpenGL rendering, shared GPU textures, and pixel buffers. They follow the same fallback rules: on a software window every mode still works, and modes that need a GPU fall back with a status message instead of failing.
+
 ## Verification
 
 All widgets support [effect stacks](effects.md), including layer/backdrop/progressive blur, alpha-shaped shadows and color filters. The same public drawing scopes work with CPU and GPU rendering.

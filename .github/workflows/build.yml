@@ -115,6 +115,17 @@ jobs:
         env:
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+      - name: Render surfaces, render textures and pixel buffers
+        run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --render-surface-demo --smoke-test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          SDL_RENDER_DRIVER: software
+      - name: Compile the RenderSurface C header
+        if: runner.os != 'Windows'
+        run: |
+          printf '#include "swealium_render_surface.h"\nint main(void){return 0;}\n' > header_check.c
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -Inative/include header_check.c -o header_check && ./header_check
+          cp header_check.c header_check.cpp && c++ -std=c++11 -Wall -Wextra -Werror -Inative/include header_check.cpp -o header_check && ./header_check
       - name: Render switches, input types and number spinners
         run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --input-demo --smoke-test
         env:

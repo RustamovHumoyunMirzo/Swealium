@@ -108,6 +108,13 @@ Run("numeric up-down buttons, keys, repeat, range, wrapping and commit",Swealium
 Run("toggle switch toggling, animation, dragging and layout",Swealium.Tests.TextInputTests.ToggleSwitchBehavior);
 Run("toggle switch pixels",Swealium.Tests.TextInputTests.ToggleSwitchPixels);
 Run("switch and password accessibility",Swealium.Tests.TextInputTests.Accessibility);
+Run("render texture basics",Swealium.Tests.RenderSurfaceTests.RenderTextureBasics);
+Run("render surface texture mode and presentation",Swealium.Tests.RenderSurfaceTests.RenderTextureModeAndPresentation);
+Run("render surface pixel buffers",Swealium.Tests.RenderSurfaceTests.PixelBufferModes);
+Run("pixel swap chain present modes",Swealium.Tests.RenderSurfaceTests.SwapChainSemantics);
+Run("render surface shared textures",Swealium.Tests.RenderSurfaceTests.SharedTextureFallback);
+Run("render surface C API",Swealium.Tests.RenderSurfaceTests.NativeApi);
+Run("render surface in a window",Swealium.Tests.RenderSurfaceTests.WindowIntegration);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

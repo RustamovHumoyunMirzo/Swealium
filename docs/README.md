@@ -1,6 +1,6 @@
 # Swealium documentation
 
-Documentation for **0.5.0 / .NET 10**. This describes the implemented API in this repository, including its current limitations. Swealium is a retained-mode GUI foundation with GPU drawing and CPU raster fallback, SDL3 platform integration, explicit UI-thread ownership, and a small widget set.
+Documentation for **0.6.0 / .NET 10**. This describes the implemented API in this repository, including its current limitations. Swealium is a retained-mode GUI foundation with GPU drawing and CPU raster fallback, SDL3 platform integration, explicit UI-thread ownership, and a small widget set.
 
 ## Start here
 
@@ -31,6 +31,7 @@ Documentation for **0.5.0 / .NET 10**. This describes the implemented API in thi
 | [Transforms and overscroll](transforms-and-overscroll.md) | Translate/scale/rotate, inverse input mapping, scroll chaining and containment |
 | [Pointer consumption and outlines](pointers-and-outlines.md) | Ghost overlays, capture cleanup, uniform styled outlines, clipping and offset |
 | [DrawingCanvas and large data](widgets/drawing-canvas.md) | Immediate-mode surface, 100K+ point batches and cached plot detail |
+| [Render surfaces and native rendering](render-surfaces.md) | RenderTexture, RenderSurface modes, pixel buffers from any thread, shared GPU textures, fallbacks and the C API |
 | [Drawing](drawing.md) | Logical units, frame-scoped context, shapes, text, radii, DPI |
 | [Images and vectors](images-and-vectors.md) | Raster formats, Bitmap, offscreen drawing, SVG/SVGZ, paths, scaling, ownership |
 | [Cursors](cursors.md) | System types, inheritance/capture, window defaults, hidden and custom bitmap cursors |

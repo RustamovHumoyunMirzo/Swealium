@@ -3,7 +3,7 @@ namespace Swealium.Graphics;
 
 internal sealed partial class SkiaDrawingContext
 {
-    private SKCanvas Canvas => canvas;
+    internal SKCanvas Canvas => canvas;
     private sealed class Scope(SkiaDrawingContext owner, int saved) : IDisposable
     {
         private bool disposed;

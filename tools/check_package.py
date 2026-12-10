@@ -30,7 +30,7 @@ if args.directory:
     symbols = args.directory / f"Swealium.{version}.snupkg"
     with ZipFile(package) as archive:
         names = set(archive.namelist())
-        required = {"README.md", "LICENSE", "lib/net10.0/Swealium.dll", "lib/net10.0/Swealium.xml", "docs/README.md"}
+        required = {"README.md", "LICENSE", "lib/net10.0/Swealium.dll", "lib/net10.0/Swealium.xml", "docs/README.md", "native/include/swealium_render_surface.h"}
         if required - names:
             raise SystemExit(f"Package is missing: {sorted(required - names)}")
         nuspec_name = next(name for name in names if name.endswith(".nuspec"))

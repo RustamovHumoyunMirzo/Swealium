@@ -237,3 +237,36 @@ Widget.Transform is a Swealium.Graphics.Transform value, default Identity. Its s
 ScrollContainer.Overscroll is OverscrollBehavior, default Auto, validating enum assignments. Values: Auto, Chain, Contain, None. All subclasses, including List, inherit it. Chain passes normalized unused wheel delta onward even after partial movement; Contain blocks chaining but raises boundary feedback; None blocks chaining and suppresses feedback without disabling ordinary scrolling. Auto preserves existing focus/pointer routing. BoundaryReached is Action&lt;ScrollBoundaryEvent&gt;; the immutable record exposes UnconsumedDelta and Offset. Programmatic/keyboard/bar scrolling remains bounded. See [overscroll details](../transforms-and-overscroll.md#overscroll-behavior).
 
 Widget.ConsumePointer (bool get/set, true) aliases IsHitTestVisible. Widget.Outline (Swealium.Graphics.Outline get/set, default off) renders an automatic uniform external decoration. Neither changes layout. See [pointer and outline contracts](../pointers-and-outlines.md).
+
+## RenderSurface
+
+Concrete subclassable Widget and IDisposable: a low-level rendering surface. Guide and examples: [RenderSurface widget page](../widgets/render-surface.md) and [Render surfaces guide](../render-surfaces.md).
+
+| Member | Contract |
+| --- | --- |
+| Mode | RenderSurfaceMode RenderTexture=0, SharedTexture=1, GpuTransfer=2, CpuPixels=3; undefined values rejected. Changing it marks the content lost and invalidates |
+| UpdateMode | RenderSurfaceUpdateMode OnDemand=0 (default), Continuous=1, Manual=2 |
+| Resolution / RenderScale | RenderResolution DevicePixels=0 (default), LayoutUnits=1, Fixed=2 / finite 0.05–4, default 1. Automatic sizes are ceil(content size × canvas scale × RenderScale), clamped to 16384 |
+| PixelWidth / PixelHeight | Getter: current pixel size, 0 before the first frame (readable from any thread). Setter: 1–16384, switches Resolution to Fixed |
+| PresentMode / PixelFormat / AlphaMode | PixelPresentMode Immediate, Fifo, Mailbox (default) / RenderPixelFormat Rgba8888 (default), Bgra8888 / RenderAlphaMode Premultiplied (default), Unpremultiplied, Opaque. Apply to pixel-buffer modes; a mode change takes effect when no buffer is locked |
+| Stretch / alignments / Interpolation / Background | ImageStretch Fill (default) / Center, Center / Linear / Transparent. Background is drawn behind the image with the widget's Radii |
+| Texture | Owned automatically sized RenderTexture by default; an assigned texture is borrowed (never resized or disposed). Assigning a disposed texture throws ObjectDisposedException |
+| DepthStencil | false; recreates the owned texture when changed |
+| Status / StatusMessage / StatusChanged | RenderSurfaceStatus Ready, NoContent, Fallback, Unsupported, Error; message null when Ready. Raised on the UI thread during drawing |
+| EffectiveMode / ActiveBackend / FrameNumber / IsDisposed | Read-only results of the last frame |
+| Render / OnRender(e) / PixelSizeChanged | UI thread, during drawing. OnRender raises Render; override to render in a subclass |
+| Invalidate() | Any thread; requests one render (OnDemand) |
+| TryLockPixels(TimeSpan, out PixelBufferLock?) / LockPixels() | Any thread; false (or TimeoutException after one second) when the mode is not a pixel-buffer mode, there is no size yet, the surface is disposed, or no buffer frees up in time. One lock at a time |
+| SetSharedTexture(GpuTextureDescriptor, Action?) / ClearSharedTexture() / SharedTexture | Any thread; invalid descriptors throw ArgumentException. Applied at the next frame. The release action runs on the UI thread once the texture is no longer sampled (at least one frame after replacement), immediately at the next frame for a texture replaced before use |
+| SetNativeRenderCallback(nint, nint) | Any thread; C function `int32_t (*)(void*, const sw_render_frame*)`, 0 removes it. Runs on the UI thread before Render; negative results set Status Error |
+| NativeHandle / NativeApi / NativeApiVersion | Opaque handle (valid until Dispose; stale handles are rejected), address of the process-wide `sw_render_surface_api` table, layout version 1 |
+| Dispose() | Frees owned textures, buffers and the handle, runs pending release actions. Not allowed during the surface's own drawing. Drawing a disposed surface draws only its Background |
+
+Rendering flow per frame:
+
+1. Compute the pixel size and run release callbacks.
+2. If due, raise Render: the native callback first, then the managed event.
+3. Present the texture, shared texture or newest pixel buffer through ImageLayout.Fit with the content bounds as clip.
+
+Exceptions from Render handlers propagate like other widget drawing exceptions. Accessibility role Image.
+

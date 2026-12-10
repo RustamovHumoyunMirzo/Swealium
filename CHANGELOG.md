@@ -2,6 +2,24 @@
 
 All notable changes to Swealium are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). While the version is below 1.0, minor releases may include breaking API changes; they are listed under **Changed** or **Removed**.
 
+## [0.6.0] - Unreleased
+
+### Added
+
+- **RenderSurface** widget, a low-level rendering surface with four ways to produce pixels:
+  - **RenderTexture**: draw with a `DrawingContext`, or render natively into the texture's OpenGL framebuffer (optional depth-stencil buffer).
+  - **SharedTexture**: show a GPU texture you own without copying, with a release callback once Swealium stops sampling it.
+  - **GpuTransfer**: CPU pixel buffers uploaded to the GPU only where they changed (dirty rectangles).
+  - **CpuPixels**: CPU pixel buffers shown directly.
+
+  Presentation is configurable: stretch, alignment and filtering; device-pixel, layout-unit or fixed resolution with a render scale; on-demand, continuous or manual updates. Pixel buffers can be written from any thread with Immediate, FIFO or Mailbox present modes and EGL-style buffer age, in RGBA or BGRA with any alpha mode.
+- **RenderTexture**: an offscreen render target that lives in GPU memory on accelerated windows and CPU memory otherwise, moving between them and between windows with its pixels intact, including when its window closes. `DrawingContext.DrawRenderTexture` presents it from any widget.
+- **Backend-agnostic GPU descriptions**: `GraphicsBackend`, `GpuTextureDescriptor` (OpenGL, Vulkan, Metal and Direct3D 12 factories) and `NativeRenderFrame`, which describes the GL context, `GetProcAddress`, texture and framebuffer, or the CPU pixels, of each frame.
+- **C API** for native code: a function table (`RenderSurface.NativeApi`) and opaque surface handles. Native code can invalidate a surface, lock and unlock pixel buffers with dirty rectangles, set shared textures, register render callbacks and query status. The header `native/include/swealium_render_surface.h` ships in the package. Stale handles are rejected instead of crashing, and the struct layouts are checked by static assertions and tests.
+- Fallbacks instead of failures on software-rendered windows or mismatched backends, reported through `Status`, `StatusMessage` and `StatusChanged`.
+- `--render-surface-demo` sample, smoke-tested in CI. CI also compiles the C header as C11 and C++11.
+- [Render surfaces guide](docs/render-surfaces.md) and [RenderSurface](docs/widgets/render-surface.md) widget page.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added
@@ -71,5 +89,6 @@ First public release on NuGet.
 
 - Native font-data ownership and cross-platform loading of font collection faces.
 
+[0.6.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.5.0...HEAD
 [0.5.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/RustamovHumoyunMirzo/Swealium/releases/tag/v0.1.0

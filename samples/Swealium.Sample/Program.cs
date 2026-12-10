@@ -282,6 +282,11 @@ if(args.Contains("--mobile-demo"))
     });
     return;
 }
+if(args.Contains("--render-surface-demo"))
+{
+    RenderSurfaceDemo.Run(smokeTest);
+    return;
+}
 if(args.Contains("--input-demo"))
 {
     // Toggle switches, typed text fields (keyboards on Android/iOS), caret styles and the number spinner.

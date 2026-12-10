@@ -73,6 +73,7 @@ Abstract frame-scoped interface. Protected default constructor supports backend 
 | MeasureText(string text, float fontSize = 16) | Abstract Size: unwrapped shaped dimensions |
 | DrawText(string, Rect, TextStyle?, TextOptions?, TextMarkup) | Top-left paragraph, alignment, wrapping, and clipping |
 | DrawTextLayout(TextLayout, Point, TextSelection?, Color?, Rect?) | Caller-owned shaped layout, optional selection and clipping |
+| DrawRenderTexture(RenderTexture, Rect, Rect?, float, BitmapInterpolation, Rect?) | A render texture's current contents; source rectangle in texture pixels. Moves the texture to this canvas's GPU device when needed, or reads it back for CPU canvases |
 
 All coordinates/radii/stroke/font sizes are logical units, already scaled by the backend. Do not apply window pixel density again. Use finite positive stroke/font sizes; nonpositive values are rejected by the current backend, but not every nonfinite primitive input is explicitly guarded.
 
@@ -94,3 +95,36 @@ See [widget transforms and overscroll policies](../transforms-and-overscroll.md)
 Readonly record struct Outline(float width, Color color, StrokeStyle style=Solid, float offset=0) has get-only Width, Color, Style, Offset. Width is finite nonnegative; Offset finite signed; Style a defined StrokeStyle. Default value is off (Width=0). Invalid arguments throw ArgumentOutOfRangeException. Color supports gradients. Geometry follows widget radii and reserves no space. See [outline contracts](../pointers-and-outlines.md#uniform-outline).
 
 PointBuffer, DrawingDetail, PointShape, DrawPoints/DrawLines/DrawPolyline and automatic detail are described in [batch drawing contracts](point-buffers.md).
+
+## RenderTexture
+
+`public sealed class RenderTexture : IDisposable`: offscreen render target. Guide: [Render surfaces](../render-surfaces.md#rendertexture).
+
+| Member | Contract |
+| --- | --- |
+| RenderTexture(int width, int height, bool depthStencil = false) | 1–16384 per side (MaximumDimension); otherwise ArgumentOutOfRangeException. Starts transparent, unallocated until used |
+| Width / Height / HasDepthStencil / PixelFormat | Size in pixels; PixelFormat is always Rgba8888 premultiplied |
+| Backend / IsGpuResident | Software while in CPU memory, otherwise the GPU device's backend (OpenGL) |
+| Version | Increases after every Draw, Clear, native access and Resize |
+| Draw(Action&lt;DrawingContext&gt;) / Clear(Color) | Pixel coordinates, (0,0) top-left. Not reentrant: drawing during another draw or native access throws InvalidOperationException |
+| BeginNativeRendering() → NativeRenderAccess | Exclusive until disposed; Frame describes the GL framebuffer (bound, viewport set, scissor off) or CPU pixels. NotSupportedException when the GL driver lacks framebuffer functions |
+| Resize(int, int) | Discards contents. No-op for the same size |
+| CopyPixels() / ToBitmap() | Tightly packed unpremultiplied RGBA copy / new Bitmap |
+| Dispose() | Frees CPU and GPU memory; throws while a draw or native access is open. Members then throw ObjectDisposedException |
+
+While GPU-resident, use the texture on the UI thread only. It moves to the GPU of the window that draws it, between windows on demand, and back to CPU memory (keeping its pixels) when its window closes.
+
+## Pixel buffers and native structs
+
+`PixelBufferLock` (from `RenderSurface.TryLockPixels`): Width, Height, Stride, PixelFormat, AlphaMode, BufferAge, Address, Pixels (Span), Frame, Present (default true), AddDirtyRect(PixelRect), MarkAllDirty(), Unlock()/Dispose(). Members other than the size properties throw ObjectDisposedException after unlocking. PixelPresentMode: Immediate=0, Fifo=1, Mailbox=2.
+
+C-compatible structs, matching `native/include/swealium_render_surface.h` (64-bit sizes):
+
+| Struct | Size | Notes |
+| --- | --- | --- |
+| NativeRenderFrame (`sw_render_frame`) | 104 | StructSize, Backend, Width, Height, PixelFormat, AlphaMode, Origin, Stride, Pixels, Device, GetProcAddress, Texture, TextureTarget, TextureFormat, Framebuffer, BufferAge, FrameNumber, TimeSeconds, DeltaSeconds. `NativeRenderFrame.Size` gives sizeof |
+| GpuTextureDescriptor (`sw_gpu_texture`) | 88 | Factories OpenGL, Vulkan, Metal, Direct3D. Validation: GPU backend, 1–16384 size, non-zero handle, defined enums, StructSize 0 or at least Size |
+| PixelRect (`sw_rect`) | 16 | X, Y, Width, Height; IsEmpty, Union, Intersect, equality |
+
+Enums: GraphicsBackend Software=0, OpenGL=1, Vulkan=2, Metal=3, Direct3D=4; RenderPixelFormat Rgba8888=0, Bgra8888=1; RenderAlphaMode Premultiplied=0, Unpremultiplied=1, Opaque=2; SurfaceOrigin TopLeft=0, BottomLeft=1; RenderSurfaceResult Ok=0, NotReady=1, InvalidHandle=-1, InvalidArgument=-2, WrongMode=-3, Timeout=-4, NotSupported=-5, InvalidState=-6.
+

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Swealium</PackageId>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Authors>HumoyunMirzo</Authors>
     <Description>A .NET 10 retained-mode desktop GUI framework with SDL3 windowing, GPU/raster drawing, layout, shaped text, input, animation, and widget effects.</Description>
     <PackageTags>gui;dotnet;retained-mode;skia;sdl3;cross-platform;windows;linux;macos</PackageTags>
@@ -40,6 +40,7 @@
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
     <None Include="../../docs/**/*" Pack="true" PackagePath="docs/" />
+    <None Include="../../native/include/*.h" Pack="true" PackagePath="native/include/" />
     <InternalsVisibleTo Include="Swealium.Tests" />
   </ItemGroup>
 

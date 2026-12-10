@@ -63,6 +63,7 @@ public static unsafe class SwealiumApplication
         foreach (var window in current.Windows.Values.ToArray())
             if (!window.IsDisposed) window.RequestClose();
     }
+    internal static bool IsUiThread => current is not { } session || Environment.CurrentManagedThreadId == session.ThreadId;
     internal static void VerifyAccess()
     {
         if (current is { } session && Environment.CurrentManagedThreadId != session.ThreadId)

@@ -19,6 +19,7 @@ Every exported widget is documented here, including the abstract base. Each page
 | [Text](text.md) | Widget | Shaped paragraphs, bidi, wrapping, styled HTML text |
 | [TextBox](text-box.md) | Widget | Plain-text editing, selection, clipboard, history, preedit and candidates; input types, password masking, mobile keyboard options and a number spinner |
 | [DrawingCanvas](drawing-canvas.md) | Widget | Immediate-mode drawing callbacks, reusable large batches and automatic dense-plot detail |
+| [RenderSurface](render-surface.md) | Widget | Low-level surface: render textures, native GPU rendering, shared GPU textures, CPU pixel buffers from any thread, C API |
 | [Image](image.md) | Widget | Raster bitmaps, cropping, interpolation, aspect-preserving scaling |
 | [VectorGraphics](vector-graphics.md) | Widget | Static SVG/SVGZ and recorded vector display |
 

@@ -10,6 +10,8 @@ internal sealed partial class SkiaDrawingContext(SKCanvas canvas) : DrawingConte
     private bool antiAliasing = SwealiumApplication.AntiAliasing;
     public override bool AntiAliasing { get { Verify(); return antiAliasing; } set { Verify(); antiAliasing = value; } }
     internal void End() { if (!active) return; canvas.RestoreToCount(initialSaveCount); active = false; }
+    /// <summary>The GPU device this canvas renders with, or null for CPU (raster) canvases.</summary>
+    internal GpuWindowSurface? Device => GpuWindowSurface.Current is { IsDisposed: false } device && canvas.Context is { } context && context.Handle == device.Context.Handle ? device : null;
     private void Verify() => ObjectDisposedException.ThrowIf(!active, this);
     private static SKRect ToRect(Rect r) => SKRect.Create(r.X, r.Y, r.Width, r.Height);
     private SKPaint Paint(Color color,Rect bounds,float thickness=0)=>GradientPaint.Create(color,bounds,AntiAliasing,thickness);
@@ -137,6 +139,31 @@ internal sealed partial class SkiaDrawingContext(SKCanvas canvas) : DrawingConte
         using var paint=new SKPaint{Color=SKColors.White.WithAlpha((byte)MathF.Round(opacity*255)),IsAntialias=AntiAliasing};
         int saved=canvas.Save();
         try{if(clip is {} bounds){ImageLayout.ValidateRect(bounds);canvas.ClipRect(ToRect(bounds));}canvas.DrawImage(image,ToRect(crop),ToRect(destination),sampling,paint);}
+        finally{canvas.RestoreToCount(saved);}
+    }
+    public override void DrawRenderTexture(RenderTexture texture,Rect destination,Rect? source=null,float opacity=1,BitmapInterpolation interpolation=BitmapInterpolation.Linear,Rect? clip=null)
+    {
+        Verify();ArgumentNullException.ThrowIfNull(texture);ImageLayout.ValidateRect(destination);ImageLayout.ValidateOpacity(opacity);
+        if(!Enum.IsDefined(interpolation))throw new ArgumentOutOfRangeException(nameof(interpolation));
+        Rect crop=source??new(0,0,texture.Width,texture.Height);ImageLayout.ValidateRect(crop);
+        if(crop.X<0||crop.Y<0||crop.X+crop.Width>texture.Width||crop.Y+crop.Height>texture.Height)throw new ArgumentOutOfRangeException(nameof(source));
+        if(clip is {} area)ImageLayout.ValidateRect(area);
+        if(destination.Width==0||destination.Height==0||crop.Width==0||crop.Height==0||opacity==0)return;
+        var (image,owned)=texture.Snapshot(Device);
+        try{DrawImage(image,crop,destination,opacity,interpolation,clip);}
+        finally{if(owned)image.Dispose();}
+    }
+    internal void DrawImage(SKImage image,Rect crop,Rect destination,float opacity,BitmapInterpolation interpolation,Rect? clip,bool flipVertically=false)
+    {
+        var sampling=interpolation switch{BitmapInterpolation.Nearest=>new SKSamplingOptions(SKFilterMode.Nearest),BitmapInterpolation.Cubic=>new SKSamplingOptions(SKCubicResampler.Mitchell),_=>new SKSamplingOptions(SKFilterMode.Linear)};
+        using var paint=new SKPaint{Color=SKColors.White.WithAlpha((byte)MathF.Round(opacity*255)),IsAntialias=AntiAliasing};
+        int saved=canvas.Save();
+        try
+        {
+            if(clip is {} bounds)canvas.ClipRect(ToRect(bounds));
+            if(flipVertically){canvas.Translate(0,destination.Y*2+destination.Height);canvas.Scale(1,-1);}
+            canvas.DrawImage(image,ToRect(crop),ToRect(destination),sampling,paint);
+        }
         finally{canvas.RestoreToCount(saved);}
     }
     public override void DrawVector(VectorImage image,Rect destination,float opacity=1,Rect? clip=null)
