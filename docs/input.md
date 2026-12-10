@@ -31,13 +31,13 @@ Widget virtual input hooks run before that widget's public event subscription. S
 
 Primary Down captures the hit widget automatically and focuses the nearest focusable ancestor. Further motion/up reaches the captured target even outside its bounds. Primary Up releases capture. A click is synthesized only when release hits the same original target, input remains unhandled, and the widget remains attached/enabled/visible.
 
-Moving off the shape clears hover/pressed appearance while capture remains active. Releasing in a rounded cut-out does not click. Other buttons do not synthesize PerformClick. There is no public manual capture API yet.
+Moving off the shape clears hover/pressed appearance while capture remains active. Releasing in a rounded cut-out does not click. Other buttons do not synthesize PerformClick. To capture a pointer manually, call `InputManager.CapturePointer(id, widget)` and `ReleasePointerCapture(id)`; see [multiple pointers](multiple-pointers.md).
 
 Capture, hover, and focus are canceled after deactivation, hiding, minimizing, root replacement, or loss of attachment/eligibility. A mouse leave clears hover without releasing active capture. Stationary hover is recalculated during input validation after layout, z-order, or radii changes.
 
 ## Focus and keyboard activation
 
-Use Tab / Shift+Tab for insertion-order depth-first navigation. ZIndex does not change traversal. A widget must be attached, visible, enabled, and IsFocusable to be focused. IsHitTestVisible controls pointer hit testing rather than keyboard eligibility.
+Use Tab / Shift+Tab for insertion-order depth-first navigation. ZIndex does not change traversal. A widget must be attached, visible, enabled, have a non-zero transform scale (including its ancestors), and be IsFocusable to be focused; Tab skips widgets that fail any of these. Each [radio group](widgets/radio-button.md#keyboard) is a single Tab stop. IsHitTestVisible controls pointer hit testing rather than keyboard eligibility.
 
 ```csharp
 bool accepted = window.Input.Focus(button);
@@ -46,7 +46,7 @@ window.Input.Focus(null); // clear widget focus
 
 Window HasFocus is OS keyboard focus. Widget IsFocused is focus within that window. They are separate concepts.
 
-Button activates on release of Space or Enter after a matching non-repeat press. Repeats do not trigger extra clicks. Focus loss cancels pending keyboard activation. An unhandled non-repeat Tab is consumed by default navigation after focused-widget key routing.
+Button activates on release of Space or Enter after a matching non-repeat press. CheckBox and RadioButton use Space only, and radio groups also handle the arrow keys. Repeats do not trigger extra clicks. Focus loss cancels pending keyboard activation. An unhandled non-repeat Tab is consumed by default navigation after focused-widget key routing.
 
 ## Characters are not keys
 

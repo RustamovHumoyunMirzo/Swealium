@@ -257,6 +257,65 @@ if(args.Contains("--list-demo"))
     });
     return;
 }
+if(args.Contains("--toggle-demo"))
+{
+    SwealiumApplication.Run(new(){Title="Swealium - check boxes and radio buttons",Width=860,Height=600},window=>
+    {
+        var light=new TextStyle{Foreground=Color.White,FontSize=17};var muted=new TextStyle{Foreground=new(185,210,235)};
+        var root=new Container{Padding=new(28),Gap=18,Background=new(20,27,40)};
+        root.Children.Add(new Text{Content="Check boxes and radio buttons",Style=new(){FontSize=27,Foreground=Color.White}});
+        root.Children.Add(new Text{Content="Click, or Tab to a control and press Space. Arrow keys move within a radio group; each group is a single Tab stop.",Style=muted});
+        var columns=new Container{Layout=LayoutMode.Horizontal,Gap=24,HeightSizing=SizingMode.Content};
+        Container Card(string title){var card=new Container{Padding=new(20),Gap=10,Weight=1,Radii=new(14),Background=new(32,43,62)};card.Children.Add(new Text{Content=title,Style=new(){FontSize=19,FontWeight=600,Foreground=Color.White}});columns.Children.Add(card);return card;}
+
+        var notifications=Card("Notifications");
+        var all=new CheckBox{Text="All notifications",Style=light};notifications.Children.Add(all);
+        var items=new[]{new CheckBox{Text="Email",Style=light,IsChecked=true,Margin=new(24,0,0,0)},new CheckBox{Text="Push",Style=light,Margin=new(24,0,0,0)},new CheckBox{Text="SMS",Style=light,Margin=new(24,0,0,0)}};
+        bool syncing=false;
+        void SyncParent(){if(syncing)return;syncing=true;int count=items.Count(i=>i.IsChecked);all.CheckState=count==0?CheckState.Unchecked:count==items.Length?CheckState.Checked:CheckState.Indeterminate;syncing=false;}
+        all.CheckedChanged+=()=>{if(syncing)return;syncing=true;foreach(var i in items)i.IsChecked=all.IsChecked;syncing=false;};
+        foreach(var item in items){item.CheckedChanged+=SyncParent;notifications.Children.Add(item);}
+        SyncParent();
+        notifications.Children.Add(new CheckBox{Text="Disabled (checked)",Style=light,IsChecked=true,IsEnabled=false});
+
+        var appearance=Card("Theme");
+        var system=new RadioButton{Text="Match system",Style=light,IsChecked=true};var lightTheme=new RadioButton{Text="Light",Style=light};var darkTheme=new RadioButton{Text="Dark",Style=light};
+        appearance.Children.Add(system);appearance.Children.Add(lightTheme);appearance.Children.Add(darkTheme);
+        appearance.Children.Add(new Text{Content="Density (named group across two rows)",Style=muted,Margin=new(0,8,0,0)});
+        var densityRow=new Container{Layout=LayoutMode.Horizontal,Gap=16,HeightSizing=SizingMode.Content};
+        var compact=new RadioButton{Text="Compact",Style=light,GroupName="density"};var comfortable=new RadioButton{Text="Comfortable",Style=light,GroupName="density",IsChecked=true};
+        densityRow.Children.Add(compact);densityRow.Children.Add(comfortable);appearance.Children.Add(densityRow);
+        appearance.Children.Add(new RadioButton{Text="Spacious (disabled)",Style=light,GroupName="density",IsEnabled=false});
+        root.Children.Add(columns);
+
+        var status=new Text{Style=muted};
+        void Status()
+        {
+            string theme=system.IsChecked?"system":lightTheme.IsChecked?"light":darkTheme.IsChecked?"dark":"none";
+            string density=compact.IsChecked?"compact":comfortable.IsChecked?"comfortable":"spacious";
+            status.Content=$"Notifications: {string.Join(", ",items.Where(i=>i.IsChecked).Select(i=>i.Text).DefaultIfEmpty("none"))} | theme: {theme} | density: {density}";
+        }
+        foreach(var toggle in items)toggle.CheckedChanged+=Status;
+        foreach(var radio in new[]{system,lightTheme,darkTheme,compact,comfortable})radio.CheckedChanged+=Status;
+        Status();root.Children.Add(status);
+        var close=new Button{Text="Close demo",WidthSizing=SizingMode.Content};close.Click+=window.RequestClose;root.Children.Add(close);
+        window.Content=root;
+        if(smokeTest)
+        {
+            int frames=0;
+            window.Paint+=(_,_)=>
+            {
+                if(++frames==1){all.PerformClick();window.Input.Focus(system);window.Input.ProcessKey(new(Key.Down,true));}
+                if(frames==3)
+                {
+                    if(!items.All(i=>i.IsChecked)||!lightTheme.IsChecked||system.IsChecked)throw new InvalidOperationException("Toggle demo interaction failed.");
+                    window.RequestClose();
+                }
+            };
+        }
+    });
+    return;
+}
 if(args.Contains("--selection-demo"))
 {
     SwealiumApplication.Run(new(){Title="Swealium - text selection and composition",Width=850,Height=620},window=>

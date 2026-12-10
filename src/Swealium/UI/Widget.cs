@@ -73,8 +73,8 @@ public abstract class Widget
     public Thickness Margin { get => margin; set { margin = value; InvalidateLayout(); } }
     public Thickness Padding { get => padding; set { padding = value; InvalidateLayout(); } }
     /// <summary>Null inherits the parent container's content alignment.</summary>
-    public Alignment? HorizontalAlignment { get => horizontalAlignment; set { horizontalAlignment = value; InvalidateLayout(); } }
-    public Alignment? VerticalAlignment { get => verticalAlignment; set { verticalAlignment = value; InvalidateLayout(); } }
+    public Alignment? HorizontalAlignment { get => horizontalAlignment; set { if (value is { } v && !Enum.IsDefined(v)) throw new ArgumentOutOfRangeException(nameof(value)); horizontalAlignment = value; InvalidateLayout(); } }
+    public Alignment? VerticalAlignment { get => verticalAlignment; set { if (value is { } v && !Enum.IsDefined(v)) throw new ArgumentOutOfRangeException(nameof(value)); verticalAlignment = value; InvalidateLayout(); } }
     /// <summary>Relative share of spare space along the parent's stack axis.</summary>
     public float Grow { get => grow; set { ValidateLength(value); grow = value; InvalidateLayout(); } }
     /// <summary>Stack/wrap weight. An alias for Grow; use WeightBasis.Zero for equal-share cells independent of content.</summary>

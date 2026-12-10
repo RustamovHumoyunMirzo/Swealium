@@ -25,6 +25,39 @@ internal static class DocumentationExamples
         });
         return grid;
     }
+    // docs/widgets/check-box.md and radio-button.md
+    internal static Container ToggleControls(Action<bool> remember, Action<string> size)
+    {
+        var form = new Container { Gap = 6 };
+        var rememberMe = new CheckBox { Text = "Remember me", IsChecked = true };
+        rememberMe.CheckedChanged += () => remember(rememberMe.IsChecked);
+        form.Children.Add(rememberMe);
+
+        var all = new CheckBox { Text = "All notifications" };
+        var items = new[] { new CheckBox { Text = "Email" }, new CheckBox { Text = "Push" } };
+        bool syncing = false;
+        void Sync()
+        {
+            if (syncing) return;
+            syncing = true;
+            int count = items.Count(i => i.IsChecked);
+            all.CheckState = count == 0 ? CheckState.Unchecked : count == items.Length ? CheckState.Checked : CheckState.Indeterminate;
+            syncing = false;
+        }
+        all.CheckedChanged += () => { if (syncing) return; syncing = true; foreach (var i in items) i.IsChecked = all.IsChecked; syncing = false; };
+        foreach (var item in items) { item.CheckedChanged += Sync; form.Children.Add(item); }
+        form.Children.Add(all);
+
+        var sizes = new Container { Gap = 6 };
+        foreach (string name in new[] { "Small", "Medium", "Large" })
+        {
+            var option = new RadioButton { Text = name, IsChecked = name == "Medium" };
+            option.CheckedChanged += () => { if (option.IsChecked) size(name); };
+            sizes.Children.Add(option);
+        }
+        form.Children.Add(sizes);
+        return form;
+    }
     internal static void FirstApplication() => SwealiumApplication.Run(new WindowOptions
     {
         Title = "My application", Width = 800, Height = 500

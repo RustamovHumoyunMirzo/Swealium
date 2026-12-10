@@ -97,6 +97,11 @@ Run("independent pointer capture, primary focus, aggregate hover, and cancellati
 Run("SDL touch routing, normalized positions, pen metadata, and emulation filtering",Swealium.Tests.InteractionBoundaryTests.NativePointers);
 Run("simultaneous scrollbar drags and single-owner text selection",Swealium.Tests.InteractionBoundaryTests.MultipleControlDrags);
 Run("semantic tree, clipping, stable IDs, redaction, and accessibility actions",Swealium.Tests.InteractionBoundaryTests.AccessibilityTree);
+Run("check box states, pointer/Space toggling, three-state cycling and validation",Swealium.Tests.ToggleTests.CheckBoxBehavior);
+Run("radio groups, named scopes, arrow navigation and single Tab stop",Swealium.Tests.ToggleTests.RadioBehavior);
+Run("check box and radio indicator pixels",Swealium.Tests.ToggleTests.Pixels);
+Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
+Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("accessibility bridge attach/publish/detach, thread checks, and failure cleanup",Swealium.Tests.InteractionBoundaryTests.BridgeLifecycle);
 Run("gradient kinds, spread modes, color compatibility, and bitmap/path integration",Swealium.Tests.GradientTests.Shapes);
 Run("gradient glyphs, backgrounds, selections, strokes, and recorded vectors",Swealium.Tests.GradientTests.TextAndStrokes);
@@ -215,6 +220,15 @@ static void Keyboard()
     Check(input.FocusedWidget == second);
     input.ProcessKey(new(Key.Tab, true, KeyModifiers.Shift));
     Check(input.FocusedWidget == button);
+    // Tab must skip widgets that are focusable but not currently eligible (zero-scale transform),
+    // otherwise Focus() refuses them while the Tab is still consumed and navigation gets stuck.
+    var collapsed = new Button { X = 40, Width = 20, Transform = new() { Scale = new(0, 1) } };
+    panel.Children.Insert(1, collapsed);
+    input.ProcessKey(new(Key.Tab, true));
+    Check(input.FocusedWidget == second, "Tab skips focusable widgets that cannot currently receive focus");
+    input.ProcessKey(new(Key.Tab, true, KeyModifiers.Shift));
+    Check(input.FocusedWidget == button, "Reverse Tab skips ineligible widgets");
+    panel.Children.Remove(collapsed);
     int clicks = 0;
     button.Click += () => clicks++;
     input.ProcessKey(new(Key.Space, true));

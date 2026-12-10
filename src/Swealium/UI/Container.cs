@@ -8,14 +8,14 @@ public class Container : Widget
     private float gap;
     private Alignment horizontalContentAlignment = Alignment.Stretch, verticalContentAlignment = Alignment.Start;
     public Container() => Children = new WidgetCollection(this);
-    public LayoutMode Layout { get => layout; set { layout = value; InvalidateLayout(); } }
+    public LayoutMode Layout { get => layout; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); layout = value; InvalidateLayout(); } }
     public float Gap
     {
         get => gap;
         set { if (!float.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value)); gap = value; InvalidateLayout(); }
     }
-    public Alignment HorizontalContentAlignment { get => horizontalContentAlignment; set { horizontalContentAlignment = value; InvalidateLayout(); } }
-    public Alignment VerticalContentAlignment { get => verticalContentAlignment; set { verticalContentAlignment = value; InvalidateLayout(); } }
+    public Alignment HorizontalContentAlignment { get => horizontalContentAlignment; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); horizontalContentAlignment = value; InvalidateLayout(); } }
+    public Alignment VerticalContentAlignment { get => verticalContentAlignment; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); verticalContentAlignment = value; InvalidateLayout(); } }
     /// <summary>Insertion order controls flow. ZIndex controls drawing and hit-testing order.</summary>
     public WidgetCollection Children { get; }
     internal Widget[] PaintOrder => Children.OrderBy(child => child.ZIndex).ToArray();

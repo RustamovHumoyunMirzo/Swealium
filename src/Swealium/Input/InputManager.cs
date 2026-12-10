@@ -183,6 +183,8 @@ public sealed class InputManager
         {
             List<Widget> candidates = [];
             if (root is not null) CollectFocusable(root, candidates);
+            // A radio group is one Tab stop: its checked member, or its first member when none is checked.
+            candidates.RemoveAll(widget => widget is RadioButton radio && !ReferenceEquals(radio, FocusedWidget) && !radio.IsTabStop);
             if (candidates.Count > 0)
             {
                 int current = FocusedWidget is null ? -1 : candidates.IndexOf(FocusedWidget);
@@ -218,7 +220,8 @@ public sealed class InputManager
     private static void CollectFocusable(Widget widget, List<Widget> result)
     {
         if (!widget.IsVisible || !widget.IsEnabled) return;
-        if (widget.IsFocusable) result.Add(widget);
+        // Mirror Focus() eligibility so Tab never selects a widget that will refuse focus.
+        if (widget.IsFocusable && widget.IsInteractable) result.Add(widget);
         if (widget is Container container)
             foreach (var child in container.Children) CollectFocusable(child, result);
     }

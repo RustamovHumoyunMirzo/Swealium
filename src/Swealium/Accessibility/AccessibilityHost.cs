@@ -39,11 +39,13 @@ public sealed class AccessibilityHost
             if(widget.IsFocusable)state|=AccessibilityState.Focusable;if(widget.IsFocused)state|=AccessibilityState.Focused;
             if(widget.TextEditor is {IsEnabled:true,IsReadOnly:true})state|=AccessibilityState.ReadOnly;
             if(!Window.IsVisible||visible.Width<=0||visible.Height<=0)state|=AccessibilityState.Offscreen;
-            string text=widget switch{Button b=>b.Text,Text t=>t.Markup==TextMarkup.Html?string.Concat(HtmlText.Parse(t.Content,t.Style).Select(r=>r.Text)):t.Content,_=>""};
+            if(widget is CheckBox{CheckState:CheckState.Checked} or RadioButton{IsChecked:true})state|=AccessibilityState.Checked;
+            if(widget is CheckBox{CheckState:CheckState.Indeterminate})state|=AccessibilityState.Mixed;
+            string text=widget switch{Button b=>b.Text,CheckBox c=>c.Text,RadioButton r=>r.Text,Text t=>t.Markup==TextMarkup.Html?string.Concat(HtmlText.Parse(t.Content,t.Style).Select(r=>r.Text)):t.Content,_=>""};
             string name=a.Name??(widget is Text?text:widget.TextEditor is {IsEnabled:true} editor?editor.Placeholder:text);
             string? value=a.ExposeValue&&widget.TextEditor is {IsEnabled:true} box?box.Text:null;
             var selection=widget.TextEditor is {IsEnabled:true} select?select.Selection:default;
-            var role=a.Role==AccessibilityRole.Automatic?widget switch{Button=>AccessibilityRole.Button,Text=>AccessibilityRole.Text,TextBox=>AccessibilityRole.TextBox,Image or VectorGraphics=>AccessibilityRole.Image,ScrollContainer=>AccessibilityRole.ScrollArea,Container=>AccessibilityRole.Group,_ when widget.TextEditor is {IsEnabled:true}=>AccessibilityRole.TextBox,_=>AccessibilityRole.Custom}:a.Role;
+            var role=a.Role==AccessibilityRole.Automatic?widget switch{Button=>AccessibilityRole.Button,CheckBox=>AccessibilityRole.CheckBox,RadioButton=>AccessibilityRole.RadioButton,Text=>AccessibilityRole.Text,TextBox=>AccessibilityRole.TextBox,Image or VectorGraphics=>AccessibilityRole.Image,ScrollContainer=>AccessibilityRole.ScrollArea,Container=>AccessibilityRole.Group,_ when widget.TextEditor is {IsEnabled:true}=>AccessibilityRole.TextBox,_=>AccessibilityRole.Custom}:a.Role;
             var actions=Actions(widget);
             nodes.Add(new(widget.SemanticId,parent,role,name,a.Description??"",a.AutomationId??"",a.HelpText??"",bounds,visible,state,actions,value,
                 a.ExposeValue?selection.Start:0,a.ExposeValue?selection.Length:0,a.LiveRegion));widgets.Add(widget.SemanticId,widget);
@@ -60,7 +62,7 @@ public sealed class AccessibilityHost
         if(widget.Accessibility.Actions is {} custom)return custom;
         var actions=AccessibilityActions.ScrollIntoView;
         if(widget.IsFocusable)actions|=AccessibilityActions.Focus;
-        if(widget is Button)actions|=AccessibilityActions.Invoke;
+        if(widget is Button or CheckBox or RadioButton)actions|=AccessibilityActions.Invoke;
         if(widget.TextEditor is {IsEnabled:true} box){actions|=AccessibilityActions.SetSelection;if(!box.IsReadOnly)actions|=AccessibilityActions.SetValue;}
         if(widget is ScrollContainer)actions|=AccessibilityActions.ScrollBy;
         return actions;
@@ -93,7 +95,7 @@ public sealed class AccessibilityHost
         {
             switch(request.Action)
             {
-                case AccessibilityAction.Invoke when widget is Button:widget.PerformClick();handled=true;break;
+                case AccessibilityAction.Invoke when widget is Button or CheckBox or RadioButton:widget.PerformClick();handled=true;break;
                 case AccessibilityAction.Focus:handled=Window.Input.Focus(widget);break;
                 case AccessibilityAction.SetValue when widget.TextEditor is {IsEnabled:true,IsReadOnly:false} editor&&request.Value is not null:editor.Text=request.Value;handled=true;break;
                 case AccessibilityAction.SetSelection when widget.TextEditor is {IsEnabled:true} editor:

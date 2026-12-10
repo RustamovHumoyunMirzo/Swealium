@@ -1,10 +1,10 @@
 using Swealium.Graphics;
 namespace Swealium.Accessibility;
 
-public enum AccessibilityRole { Automatic,Window,Group,Button,Text,TextBox,Image,ScrollArea,Custom }
+public enum AccessibilityRole { Automatic,Window,Group,Button,Text,TextBox,Image,ScrollArea,Custom,CheckBox,RadioButton }
 public enum AccessibilityLiveRegion { Off,Polite,Assertive }
 [Flags]
-public enum AccessibilityState { None=0,Enabled=1,Focusable=2,Focused=4,ReadOnly=8,Offscreen=16 }
+public enum AccessibilityState { None=0,Enabled=1,Focusable=2,Focused=4,ReadOnly=8,Offscreen=16,Checked=32,Mixed=64 }
 [Flags]
 public enum AccessibilityActions { None=0,Invoke=1,Focus=2,SetValue=4,SetSelection=8,ScrollIntoView=16,ScrollBy=32 }
 public enum AccessibilityAction { Invoke,Focus,SetValue,SetSelection,ScrollIntoView,ScrollBy }

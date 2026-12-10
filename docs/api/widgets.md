@@ -28,7 +28,7 @@ Every widget also exposes `WidgetEffectCollection Effects { get; }`, initially e
 | ZIndex | 0 | Signed sibling rendering/hit priority; does not change flow/traversal |
 | Radii | zero CornerRadii | Rounded drawing clip/default hit region |
 | Stroke | zero-width default Stroke | Independent left/top/right/bottom inside widths/colors; decorative, no layout inset |
-| FocusStroke | empty in Widget; initialized by Button/TextBox | Automatic focused Stroke, only when no explicit Stroke assignment exists |
+| FocusStroke | empty in Widget; initialized by Button, CheckBox, RadioButton and TextBox | Automatic focused Stroke, only when no explicit Stroke assignment exists |
 | ClipToBounds | true | Clip widget subtree drawing/input to its rounded boundary |
 | GridRow, GridColumn | 0 | Nonnegative zero-based cell in a parent Grid |
 | GridRowSpan, GridColumnSpan | 1 | Positive cell span in a parent Grid |
@@ -88,7 +88,7 @@ Public virtual OnMouseDown(float x, float y), OnMouseUp, and OnMouseMove are leg
 
 DrawOverlay(DrawingContext) is public virtual and initially empty. The renderer invokes it with a separate frame-scoped context after children. Widget.Stroke draws last automatically, following normalized Radii and inside the outer bounds. It changes neither layout nor hit geometry; add Padding for interior clearance. See [stroke construction and rendering](../widgets/widget.md#per-side-strokes).
 
-Stroke returns the effective border: explicit local value first, otherwise FocusStroke when focused, otherwise protected virtual GetDefaultStroke(). Any explicit assignment (including default/Hidden) sets IsStrokeSet=true and suppresses automatic state styling. ResetStroke() restores automatic behavior. Button/TextBox have no separate Draw-time focus border. StrokeSide includes StrokeStyle (Solid/Dashed/Dotted/Double/Hidden) and rounded corners blend adjacent colors.
+Stroke returns the effective border: explicit local value first, otherwise FocusStroke when focused, otherwise protected virtual GetDefaultStroke(). Any explicit assignment (including default/Hidden) sets IsStrokeSet=true and suppresses automatic state styling. ResetStroke() restores automatic behavior. Button, CheckBox, RadioButton and TextBox have no separate Draw-time focus border. StrokeSide includes StrokeStyle (Solid/Dashed/Dotted/Double/Hidden) and rounded corners blend adjacent colors.
 
 ## Container
 
@@ -143,9 +143,44 @@ Concrete subclassable Widget with intrinsic single-line text measurement and act
 
 Constructor also sets IsFocusable=true, Padding=(16,12), and Radii=6. Width/Height remain auto. MeasureContent uses text advance width and at least 20 logical units of text height, excluding padding.
 
-Draw selects normal/hover/pressed fill; disabled ancestry uses Color(65,65,70). It draws a white focus outline when large enough and centers text approximately around the content area using a baseline. Foreground is not automatically changed for disabled state.
+Draw selects normal/hover/pressed fill; disabled ancestry uses Color(65,65,70). Focus appearance is the inherited FocusStroke (2-unit white) drawn by the ordinary stroke renderer; there is no separate Draw-time focus outline. Text is shaped without wrapping and centered horizontally and vertically within ContentBounds. Foreground is not automatically changed for disabled state.
 
 Primary pointer Down/Up/Cancel updates internal pressed state; InputManager supplies capture and click synthesis. Enter/Space activation occurs on matching release after a non-repeat press. It marks those keyboard events handled. Losing focus clears keyboard activation. Protected MeasureContent, OnPointerInput, OnKeyboardInput, and OnFocusChanged are override points; call base to preserve built-in behavior.
+
+## CheckBox
+
+Concrete subclassable Widget: a square indicator plus an optional unwrapped caption. Guide and examples: [CheckBox widget page](../widgets/check-box.md).
+
+| Member | Contract |
+| --- | --- |
+| CheckState | CheckState, default Unchecked; undefined values throw ArgumentOutOfRangeException; actual changes call OnCheckedChanged then CheckedChanged |
+| IsChecked | bool view of CheckState == Checked; assigning maps to Checked/Unchecked |
+| IsThreeState | bool, default false; includes Indeterminate in the user activation cycle |
+| Toggle() | Unchecked→Checked; Checked→Indeterminate (three-state) or Unchecked; Indeterminate→Unchecked (three-state) or Checked |
+| Text / Style / FontSize / Foreground | "" / default TextStyle; null and invalid values rejected; invalidate measure |
+| IndicatorSize / Spacing | 18 / 8; positive / non-negative finite; invalidate measure |
+| IndicatorRadii | CornerRadii(4) |
+| IndicatorBackground, BorderColor, HoverBorderColor | White, Color(120,130,145), Color(52,89,160) |
+| CheckedBackground, HoverCheckedBackground, PressedBackground, MarkColor | Color(52,89,160), Color(65,111,193), Color(38,67,125), White |
+| IsPressed, IndicatorBounds | Read-only pressed state and local indicator rectangle |
+| CheckedChanged | Action; raised only on actual state changes |
+
+Constructor sets IsFocusable=true, Padding=4, Radii=4, FocusStroke=Stroke(2, Color(60,110,220)) and Cursor=Pointer. OnClick calls Toggle, so pointer release, PerformClick and accessibility Invoke share one path. Space arms on a non-repeat press and toggles on the matching release; Enter is not handled. Focus loss clears a pending Space press. Disabled ancestry draws gray and blocks activation through PerformClick's eligibility check. Protected MeasureContent, OnPointerInput, OnKeyboardInput, OnFocusChanged and OnCheckedChanged are override points.
+
+CheckState values: Unchecked=0, Checked=1, Indeterminate=2.
+
+## RadioButton
+
+Concrete subclassable Widget for mutually exclusive options. Guide and examples: [RadioButton widget page](../widgets/radio-button.md). It shares CheckBox's Text, Style, FontSize, Foreground, IndicatorSize, Spacing, color properties, IsPressed, IndicatorBounds and constructor defaults.
+
+| Member | Contract |
+| --- | --- |
+| IsChecked | bool, default false. Assigning true unchecks other group members (each raising its own CheckedChanged), then raises this one's. Assigning the current value is a no-op |
+| GroupName | string?, default null; empty normalizes to null. Null groups unnamed radio siblings in the same Parent; a name groups every same-named radio in the visual tree (ordinal) |
+| GetGroup() | IReadOnlyList&lt;RadioButton&gt; in depth-first tree order, including this instance; a parentless unnamed button is its own group |
+| CheckedChanged / OnCheckedChanged() | Raised/called on each actual change |
+
+OnClick sets IsChecked=true; clicking a checked member keeps it checked. Space checks the focused button. Up/Left and Down/Right (without Control, Alt or Super) move focus to the previous/next interactable focusable group member, wrapping, and check it; these key-downs are marked handled. InputManager Tab navigation treats each group as one stop: the checked member, or the first eligible member when none is checked. Group membership is evaluated on demand and is not persisted.
 
 ## Alignment and LayoutMode
 

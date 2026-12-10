@@ -18,7 +18,7 @@ status.Accessibility.LiveRegion = AccessibilityLiveRegion.Polite;
 decorativeGroup.Accessibility.IsHidden = true; // excludes its semantic subtree only
 ```
 
-Automatic roles cover Window, Group, Button, Text, TextBox, Image/VectorGraphics, and ScrollArea. Button captions and plain/decoded-HTML Text content become default names; TextBox uses Placeholder as a default name and committed Text as its value. Supply meaningful names for images/custom controls. Explicit Name/Role override defaults. Description, AutomationId and HelpText are optional. IsHidden does not alter visual rendering/input. ExposeValue=false redacts TextBox value/selection, but is not password masking or a general data-security boundary.
+Automatic roles cover Window, Group, Button, CheckBox, RadioButton, Text, TextBox, Image/VectorGraphics, and ScrollArea. Button, CheckBox and RadioButton captions and plain/decoded-HTML Text content become default names; check boxes and radio buttons report Checked (and Mixed for an indeterminate check box) in their state flags; TextBox uses Placeholder as a default name and committed Text as its value. Supply meaningful names for images/custom controls. Explicit Name/Role override defaults. Description, AutomationId and HelpText are optional. IsHidden does not alter visual rendering/input. ExposeValue=false redacts TextBox value/selection, but is not password masking or a general data-security boundary.
 
 Each window owns AccessibilityHost at window.Accessibility. CaptureSnapshot returns immutable records with stable widget IDs, parent IDs, roles, labels, window-local logical bounds, ancestor-clipped visible bounds, state flags, supported actions, values/selections, and live-region policy. ID 0 is the window root; IDs are scoped by snapshot WindowId/session and must not be persisted across launches.
 
@@ -31,7 +31,7 @@ Snapshots follow child insertion order for semantic reading order. HitTest separ
 
 ## Actions
 
-TryPerform accepts an AccessibilityActionRequest containing NodeId, action, and optional value/UTF-16 selection/scroll delta. Built-in actions invoke buttons, focus eligible controls, edit/select plain TextBox content, reveal descendants through scroll containers, and scroll ScrollContainer. Focus follows InputManager and reveals offscreen targets. Disabled, stale, hidden, modal-blocked, minimized, or closing-window requests fail safely. Read-only editors reject SetValue.
+TryPerform accepts an AccessibilityActionRequest containing NodeId, action, and optional value/UTF-16 selection/scroll delta. Built-in actions invoke buttons, toggle check boxes, select radio buttons, focus eligible controls, edit/select plain TextBox content, reveal descendants through scroll containers, and scroll ScrollContainer. Focus follows InputManager and reveals offscreen targets. Disabled, stale, hidden, modal-blocked, minimized, or closing-window requests fail safely. Read-only editors reject SetValue.
 
 ```csharp
 bool accepted = window.Accessibility.TryPerform(
