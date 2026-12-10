@@ -78,6 +78,16 @@ Subclassable Widget. Defaults: Text/Placeholder empty, Multiline=false, IsReadOn
 | TextChanged | Action after committed text mutations, including undo/redo; preedit does not raise it |
 | SelectionChanged | Action when the editing caret/selection resets; may fire even when endpoints did not change |
 | Submitted | Action on Enter in single-line mode |
+| Caret and selection styling | CaretColor, CaretWidth, CaretStyle, CaretBlinkInterval, IsCaretVisible, InactiveSelectionColor, SelectedTextColor forward to Editor (see below) |
+| InputType and keyboard options | InputType, Capitalization, AutoCorrect, ShowSuggestions, IsPasswordRevealed, PasswordChar, MaxLength, Culture forward to Editor. Changing InputType invalidates layout |
+| NumericUpDown | Get-only spin-button settings object owned by the box |
+| ShowsSpinButtons | NumericUpDown.IsEnabled and a Number/NumberSigned/NumberDecimal InputType and Multiline=false |
+| SpinButtonBounds | Local spin-button rectangle inside the 1-unit border at the right edge; default when hidden. While shown, the box owns Editor.Viewport (content bounds minus NumericUpDown.TotalWidth) |
+| Value | double?; parses Text with the culture separator, ASCII sign and no grouping, null when empty, incomplete or non-numeric. Setter requires a numeric InputType (InvalidOperationException otherwise), rejects NaN, clamps to EffectiveMinimum..Maximum, rounds whole-number types or to DecimalPlaces, and assigns Text (null clears) |
+| EffectiveMinimum | NumericUpDown.Minimum, raised to 0 for InputType.Number |
+| StepUp() / StepDown() | One undoable step by Increment from Value (or 0 clamped into range), rounded to 10 decimals, wrapped when Wraps and both limits are finite, otherwise clamped; no-op for non-numeric, read-only, disabled or non-interactable boxes |
+
+Spin buttons: a primary press on a button is handled (the editor never sees it), steps once, then repeats after RepeatDelay every RepeatInterval while the pointer stays on that button; leaving pauses, release or cancel ends. Up/Down step by Increment and PageUp/PageDown by LargeIncrement while spin buttons are shown and no composition is active (the key-down is handled). Enter and focus loss clamp the typed value and apply DecimalPlaces when CoerceOnCommit is true. Midpoints round away from zero using the decimal digits as written.
 
 TextBox uses grapheme-safe deletion and visual line caret geometry. Selection, clipping, navigation, scroll, composition, and candidate-popup limitations are detailed in the [guide](../text.md). It is a plain-text editor; TextMarkup.Html applies to drawing/TextLayout/Text, not TextBox.
 
@@ -110,6 +120,20 @@ Namespace Swealium.Input. Sealed; constructor TextEditor(Widget owner) rejects n
 | VerticalAlignment | Top; validates TextVerticalAlignment; offsets drawing and hit testing consistently |
 | Text / Style / Multiline / IsReadOnly | Same text normalization, layout, read-only, and history contracts as TextBox; defaults empty/new TextStyle/false/false |
 | Placeholder / PlaceholderColor / SelectionColor | Empty / RGB(140,140,145) / RGBA(70,110,210,100) |
+| InactiveSelectionColor / SelectedTextColor | null / null. Selection paints with SelectionColor while focused, otherwise InactiveSelectionColor ?? SelectionColor; an alpha of 0 skips the selection and SelectedTextColor. SelectedTextColor recolors selected runs |
+| CaretColor / CaretWidth / CaretStyle | null (Style.Foreground) / 1 (finite positive) / Bar. Bar is centered and CaretWidth wide; Block covers the next grapheme (half an em at a line end) at half the color's alpha; Underline is CaretWidth thick at the line bottom. Composition always uses a bar |
+| CaretBlinkInterval / IsCaretVisible | 1 s (non-negative; visible for the first 60% of each period; zero = steady) / true. The phase restarts on edits and caret moves |
+| InputType | TextString; undefined values rejected; a change cancels composition and invalidates layout |
+| Capitalization / AutoCorrect / ShowSuggestions | Automatic / null / true. Automatic is Sentences for TextString and None otherwise; null AutoCorrect is true only for TextString |
+| IsPasswordRevealed / PasswordChar / IsMasked | false / U+2022 (control and surrogate characters rejected) / password type, not revealed, and no LayoutFactory |
+| MaxLength | 0 = unlimited; non-negative. Limits user input (truncating without splitting a surrogate pair), not Text assignment |
+| Culture | CultureInfo? null = CurrentCulture; supplies the NumberDecimal separator |
+
+**Input filtering.** ReplaceSelection, typed text and IME commits are filtered by InputType: characters that cannot appear are removed (a typed '.' becomes the culture separator in NumberDecimal), MaxLength truncates, and the edit is dropped when the result is not a valid partial value (Number/NumberPassword digits; NumberSigned optional leading '-'; NumberDecimal optional leading '-' and at most one separator). Non-TextString types replace newlines with spaces. Text assignment and undo/redo are not filtered. Copy and Cut do nothing for password types, even when revealed.
+
+**Masking.** Password types render each grapheme cluster as one PasswordChar followed by zero-width spaces for its remaining UTF-16 units, so indices, hit testing and selection stay aligned with Text. Composition text is masked too.
+
+**Native keyboard.** SwealiumWindow starts SDL text input with properties when a controller gains focus: SDL.textinput.type (Text=0, Email=2, Password hidden/visible=4/5, Number=6 for the three number types, NumberPassword hidden/visible=7/8, Text for Phone/Date/Time/DateTime/TextUri), SDL.textinput.capitalization, SDL.textinput.autocorrect, SDL.textinput.multiline (TextString only), SDL.textinput.android.inputtype (exact android.text.InputType class, variation and flags), SDL.textinput.max_length when positive, and SDL.textinput.placeholder. Native input restarts when any of these change while focused.
 | CandidateBackground / CandidateBorderColor | White / RGB(130,130,140); popup colors; Draw does not paint owner chrome |
 | Selection / CaretIndex / SelectedText | Get-only UTF-16 model selection and active end |
 | CompositionText / Candidates / SelectedCandidate / CandidatesHorizontal | Same preedit/candidate snapshots as TextBox |

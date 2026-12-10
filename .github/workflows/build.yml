@@ -115,6 +115,11 @@ jobs:
         env:
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+      - name: Render switches, input types and number spinners
+        run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --input-demo --smoke-test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          SDL_RENDER_DRIVER: software
       - name: Run shared mobile demo with touch drag and drop
         run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --mobile-demo --smoke-test
         env:

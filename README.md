@@ -34,7 +34,7 @@ On Windows and macOS there is nothing else to install: the managed dependencies 
 
 **Layout that stays out of your way.** Vertical, horizontal, overlay, and absolute stacks; a [Grid](docs/grid.md) with fixed, content, and fractional tracks; wrapping flow; weights, min/max constraints, margins, padding, and rounded corners that also shape hit testing. See [layout](docs/layout.md).
 
-**A focused set of widgets.** [Button](docs/widgets/button.md), [CheckBox](docs/widgets/check-box.md), [RadioButton](docs/widgets/radio-button.md), [Text](docs/widgets/text.md), [TextBox](docs/widgets/text-box.md), [List](docs/widgets/list.md), [ScrollContainer](docs/widgets/scroll-container.md), [Image](docs/widgets/image.md), [VectorGraphics](docs/widgets/vector-graphics.md), and an immediate-mode [DrawingCanvas](docs/widgets/drawing-canvas.md) that renders 100K+ points per frame. Every one is a normal class you can subclass, restyle, or replace — the [widget hub](docs/widgets/README.md) covers them all.
+**A focused set of widgets.** [Button](docs/widgets/button.md), [CheckBox](docs/widgets/check-box.md), [RadioButton](docs/widgets/radio-button.md), [ToggleSwitch](docs/widgets/toggle-switch.md), [Text](docs/widgets/text.md), [TextBox](docs/widgets/text-box.md) (with input types, password masking, mobile keyboard options and a number spinner), [List](docs/widgets/list.md), [ScrollContainer](docs/widgets/scroll-container.md), [Image](docs/widgets/image.md), [VectorGraphics](docs/widgets/vector-graphics.md), and an immediate-mode [DrawingCanvas](docs/widgets/drawing-canvas.md) that renders 100K+ points per frame. Every one is a normal class you can subclass, restyle, or replace — the [widget hub](docs/widgets/README.md) covers them all.
 
 **Real text.** Shaping, bidirectional text, font fallback, a small HTML subset for styled runs, selectable labels, and a full editor with undo, clipboard, and IME composition. Load your own fonts and use OpenType features and variable axes. See [text](docs/text.md) and [fonts](docs/fonts.md).
 
@@ -53,6 +53,7 @@ The sample app contains a demo for each area. Clone the repository and run any o
 ```sh
 dotnet run --project samples/Swealium.Sample                      # layout, windows, and dialogs
 dotnet run --project samples/Swealium.Sample -- --toggle-demo     # check boxes and radio buttons
+dotnet run --project samples/Swealium.Sample -- --input-demo      # switches, input types, number spinners
 dotnet run --project samples/Swealium.Sample -- --mobile-demo     # the Android/iOS demo: drag and drop, safe areas
 dotnet run --project samples/Swealium.Sample -- --text-demo       # shaping and editing
 ```
@@ -91,7 +92,7 @@ Swealium 0.5.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iO
 
 The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified; [mobile](docs/mobile.md) covers Android and iOS setup, and [rendering](docs/rendering.md) the GPU and fallback paths.
 
-Version 0.5.0 adds CheckBox and RadioButton, drag and drop, and Android and iOS support (preview). If NuGet still lists 0.1.0, these are on `main` and arrive with the 0.5.0 package.
+Version 0.5.0 adds CheckBox, RadioButton and ToggleSwitch, TextBox input types with mobile keyboards and a number spinner, customizable carets and selection, drag and drop, and Android and iOS support (preview). If NuGet still lists 0.1.0, these are on `main` and arrive with the 0.5.0 package.
 
 ## Building from source
 

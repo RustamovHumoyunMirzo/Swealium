@@ -291,10 +291,19 @@ public partial class SwealiumWindow : IDisposable
     {
         bool requested = !IsInputBlocked && Input.FocusedWidget?.AcceptsTextInput == true;
         if (window == 0) return;
+        // Keyboard type, capitalization and autocorrect are fixed when native input starts, so restart it when they change.
+        Input.NativeTextInputRequest? request = requested ? Input.FocusedWidget?.TextEditor?.NativeRequest : null;
+        if (requested && textInputActive && request != activeTextInputRequest)
+        {
+            Sdl.Check(Sdl.SDL_StopTextInput(window));
+            textInputActive = false;
+        }
         if (requested != textInputActive)
         {
-            Sdl.Check(requested ? Sdl.SDL_StartTextInput(window) : Sdl.SDL_StopTextInput(window));
+            if (requested) StartTextInput(request);
+            else Sdl.Check(Sdl.SDL_StopTextInput(window));
             textInputActive = requested;
+            activeTextInputRequest = requested ? request : null;
         }
         if (requested && Input.FocusedWidget is { } focused)
         {
@@ -303,6 +312,25 @@ public partial class SwealiumWindow : IDisposable
             var rect = new Sdl.InputRect { X = (int)MathF.Floor(area.X), Y = (int)MathF.Floor(area.Y), Width = Math.Max(1, (int)MathF.Ceiling(area.Width)), Height = Math.Max(1, (int)MathF.Ceiling(area.Height)) };
             Sdl.Check(Sdl.SDL_SetTextInputArea(window, in rect, 0));
         }
+    }
+    private Input.NativeTextInputRequest? activeTextInputRequest;
+    private void StartTextInput(Input.NativeTextInputRequest? request)
+    {
+        if (request is not { } r) { Sdl.Check(Sdl.SDL_StartTextInput(window)); return; }
+        uint properties = Sdl.SDL_CreateProperties();
+        Sdl.Check(properties != 0);
+        try
+        {
+            Sdl.Check(Sdl.SDL_SetNumberProperty(properties, "SDL.textinput.type", r.Type));
+            Sdl.Check(Sdl.SDL_SetNumberProperty(properties, "SDL.textinput.capitalization", r.Capitalization));
+            Sdl.Check(Sdl.SDL_SetBooleanProperty(properties, "SDL.textinput.autocorrect", r.AutoCorrect));
+            Sdl.Check(Sdl.SDL_SetBooleanProperty(properties, "SDL.textinput.multiline", r.Multiline));
+            Sdl.Check(Sdl.SDL_SetNumberProperty(properties, "SDL.textinput.android.inputtype", r.AndroidInputType));
+            if (r.MaxLength > 0) Sdl.Check(Sdl.SDL_SetNumberProperty(properties, "SDL.textinput.max_length", r.MaxLength));
+            if (r.Placeholder.Length > 0 && !r.Placeholder.Contains('\0')) Sdl.Check(Sdl.SDL_SetStringProperty(properties, "SDL.textinput.placeholder", r.Placeholder));
+            Sdl.Check(Sdl.SDL_StartTextInputWithProperties(window, properties));
+        }
+        finally { Sdl.SDL_DestroyProperties(properties); }
     }
     private void CancelNativeComposition()
     {

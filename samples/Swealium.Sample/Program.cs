@@ -282,6 +282,73 @@ if(args.Contains("--mobile-demo"))
     });
     return;
 }
+if(args.Contains("--input-demo"))
+{
+    // Toggle switches, typed text fields (keyboards on Android/iOS), caret styles and the number spinner.
+    SwealiumApplication.Run(new(){Title="Swealium - switches and input types",Width=900,Height=680},window=>
+    {
+        var light=new TextStyle{Foreground=Color.White,FontSize=16};var muted=new TextStyle{Foreground=new(185,210,235),FontSize=14};
+        var root=new ScrollContainer{Background=new(20,27,40)};var page=new Container{Padding=new(28),Gap=18};root.Children.Add(page);
+        page.Children.Add(new Text{Content="Switches and input types",Style=new(){FontSize=27,Foreground=Color.White}});
+        page.Children.Add(new Text{Content="On Android and iOS each field opens the matching keyboard. Number fields have spin buttons: click, hold, or use Up/Down and PageUp/PageDown.",Style=muted});
+        var columns=new Container{Layout=LayoutMode.Horizontal,Gap=24,HeightSizing=SizingMode.Content};page.Children.Add(columns);
+        Container Card(string title){var card=new Container{Padding=new(20),Gap=10,Weight=1,Radii=new(14),Background=new(32,43,62)};card.Children.Add(new Text{Content=title,Style=new(){FontSize=19,FontWeight=600,Foreground=Color.White}});columns.Children.Add(card);return card;}
+
+        var switches=Card("Switches");
+        var wifi=new ToggleSwitch{Text="Wi-Fi",Style=light,IsOn=true};
+        var bluetooth=new ToggleSwitch{Text="Bluetooth",Style=light,OnText="On",OffText="Off"};
+        var green=new ToggleSwitch{Text="Custom colors",Style=light,IsOn=true,OnTrackColor=new(46,160,67),OnBorderColor=new(46,160,67),TrackWidth=52,TrackHeight=28};
+        var motion=new ToggleSwitch{Text="Reduce motion (disables animation)",Style=light};
+        motion.Toggled+=()=>{foreach(var s in new[]{wifi,bluetooth,green,motion})s.IsAnimated=!motion.IsOn;};
+        var left=new ToggleSwitch{Text="Label before the switch",Style=light,LabelPlacement=SwitchLabelPlacement.Before,WidthSizing=SizingMode.Fill};
+        var disabled=new ToggleSwitch{Text="Disabled",Style=light,IsOn=true,IsEnabled=false};
+        foreach(var s in new Widget[]{wifi,bluetooth,green,motion,left,disabled})switches.Children.Add(s);
+
+        var fields=Card("Text fields");
+        TextBox Field(string placeholder,InputType type,Action<TextBox>? configure=null)
+        {
+            fields.Children.Add(new Text{Content=type.ToString(),Style=muted});
+            var box=new TextBox{Placeholder=placeholder,InputType=type,Culture=System.Globalization.CultureInfo.InvariantCulture};configure?.Invoke(box);fields.Children.Add(box);return box;
+        }
+        var email=Field("name@example.com",InputType.EmailString);
+        var password=Field("Password",InputType.PasswordString);
+        var reveal=new ToggleSwitch{Text="Show password",Style=muted,TrackWidth=36,TrackHeight=20,ThumbInset=2};reveal.Toggled+=()=>password.IsPasswordRevealed=reveal.IsOn;fields.Children.Add(reveal);
+        var quantity=Field("Quantity (1-99)",InputType.Number,b=>{b.NumericUpDown.Minimum=1;b.NumericUpDown.Maximum=99;b.Value=1;});
+        var price=Field("Price",InputType.NumberDecimal,b=>{b.NumericUpDown.Increment=.25;b.NumericUpDown.DecimalPlaces=2;b.NumericUpDown.Layout=SpinButtonLayout.SideBySide;b.Value=9.99;});
+        var offset=Field("Offset (wraps -10..10)",InputType.NumberSigned,b=>{b.NumericUpDown.Minimum=-10;b.NumericUpDown.Maximum=10;b.NumericUpDown.Wraps=true;});
+        Field("PIN",InputType.NumberPassword,b=>b.MaxLength=6);
+        Field("+1 555 0100",InputType.Phone);
+        Field("Year (no spinner)",InputType.Number,b=>b.NumericUpDown.IsEnabled=false);
+        Field("Block caret, custom selection",InputType.TextString,b=>{b.Text="Select me";b.CaretStyle=CaretStyle.Block;b.CaretColor=new(255,196,0);b.SelectionColor=new(255,196,0,110);b.SelectedTextColor=Color.Black;b.Capitalization=TextCapitalization.Words;});
+
+        var status=new Text{Style=muted};
+        void Status()=>status.Content=$"Wi-Fi {(wifi.IsOn?"on":"off")} | Bluetooth {(bluetooth.IsOn?"on":"off")} | quantity {quantity.Value?.ToString()??"-"} | price {price.Value?.ToString("0.00")??"-"} | offset {offset.Value?.ToString()??"-"}";
+        foreach(var s in new[]{wifi,bluetooth})s.Toggled+=Status;foreach(var b in new[]{quantity,price,offset})b.TextChanged+=Status;Status();
+        page.Children.Add(status);
+        var close=new Button{Text="Close demo",WidthSizing=SizingMode.Content};close.Click+=window.RequestClose;page.Children.Add(close);
+        window.Content=root;
+        if(smokeTest)
+        {
+            int frames=0;
+            window.Paint+=(_,_)=>
+            {
+                if(++frames==1)
+                {
+                    bluetooth.PerformClick();window.Input.Focus(quantity);window.Input.ProcessKey(new(Key.Up,true));window.Input.ProcessKey(new(Key.PageUp,true));
+                    price.StepUp();window.Input.Focus(email);window.Input.ProcessText(new("a b@c.d"));
+                    window.Input.Focus(password);window.Input.ProcessText(new("secret"));password.SelectAll();password.Copy();
+                }
+                if(frames==30)
+                {
+                    if(!bluetooth.IsOn||bluetooth.IsAnimating||quantity.Value!=12||price.Text!="10.24"||email.Text!="ab@c.d"||password.Text!="secret")
+                        throw new InvalidOperationException($"Input demo interaction failed: {bluetooth.IsOn} {quantity.Text} {price.Text} {email.Text}");
+                    window.RequestClose();
+                }
+            };
+        }
+    });
+    return;
+}
 if(args.Contains("--toggle-demo"))
 {
     SwealiumApplication.Run(new(){Title="Swealium - check boxes and radio buttons",Width=860,Height=600},window=>

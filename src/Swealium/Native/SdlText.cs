@@ -16,6 +16,9 @@ internal static partial class Sdl
     [LibraryImport("SDL3")] [return: MarshalAs(UnmanagedType.I1)]
     internal static partial bool SDL_ClearComposition(nint window);
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [LibraryImport("SDL3")] [return: MarshalAs(UnmanagedType.I1)]
+    internal static partial bool SDL_StartTextInputWithProperties(nint window, uint properties);
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [LibraryImport("SDL3", StringMarshalling = StringMarshalling.Utf8)] [return: MarshalAs(UnmanagedType.I1)]
     internal static partial bool SDL_SetHint(string name, string value);
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

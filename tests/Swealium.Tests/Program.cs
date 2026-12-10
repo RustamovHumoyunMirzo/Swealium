@@ -100,6 +100,14 @@ Run("semantic tree, clipping, stable IDs, redaction, and accessibility actions",
 Run("check box states, pointer/Space toggling, three-state cycling and validation",Swealium.Tests.ToggleTests.CheckBoxBehavior);
 Run("radio groups, named scopes, arrow navigation and single Tab stop",Swealium.Tests.ToggleTests.RadioBehavior);
 Run("check box and radio indicator pixels",Swealium.Tests.ToggleTests.Pixels);
+Run("text box caret shape, blink, color and selection options",Swealium.Tests.TextInputTests.CaretAndSelection);
+Run("text box caret and selection pixels",Swealium.Tests.TextInputTests.CaretPixels);
+Run("input types filter typing, masking passwords and limiting length",Swealium.Tests.TextInputTests.InputTypes);
+Run("input types and IME options map to native keyboard requests",Swealium.Tests.TextInputTests.NativeKeyboardRequests);
+Run("numeric up-down buttons, keys, repeat, range, wrapping and commit",Swealium.Tests.TextInputTests.NumericUpDownBehavior);
+Run("toggle switch toggling, animation, dragging and layout",Swealium.Tests.TextInputTests.ToggleSwitchBehavior);
+Run("toggle switch pixels",Swealium.Tests.TextInputTests.ToggleSwitchPixels);
+Run("switch and password accessibility",Swealium.Tests.TextInputTests.Accessibility);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

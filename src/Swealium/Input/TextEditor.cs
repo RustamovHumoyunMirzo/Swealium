@@ -85,6 +85,92 @@ public sealed class TextEditor
     public Color CandidateBorderColor { get; set; } = new(130,130,140);
     public Color PlaceholderColor {get;set;}=new(140,140,145);
     public Color SelectionColor { get; set; } = new(70,110,210,100);
+    /// <summary>Selection highlight while the editor is not focused. Null uses <see cref="SelectionColor"/>; Transparent hides it.</summary>
+    public Color? InactiveSelectionColor { get; set; }
+    /// <summary>Foreground of selected characters. Null keeps the style's foreground.</summary>
+    public Color? SelectedTextColor { get; set; }
+
+    private Color? caretColor;
+    private float caretWidth = 1;
+    private CaretStyle caretStyle;
+    private TimeSpan caretBlinkInterval = TimeSpan.FromSeconds(1);
+    /// <summary>Caret color. Null uses the style's foreground.</summary>
+    public Color? CaretColor { get => caretColor; set => caretColor = value; }
+    /// <summary>Bar width, or underline thickness, in logical units. Must be positive and finite. Default 1.</summary>
+    public float CaretWidth { get => caretWidth; set { if (!float.IsFinite(value) || value <= 0) throw new ArgumentOutOfRangeException(nameof(value)); caretWidth = value; } }
+    public CaretStyle CaretStyle { get => caretStyle; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); caretStyle = value; } }
+    /// <summary>Full blink period; the caret is visible for the first 60% of it. Zero keeps the caret steady. Default 1 second.</summary>
+    public TimeSpan CaretBlinkInterval { get => caretBlinkInterval; set { if (value < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(value)); caretBlinkInterval = value; } }
+    /// <summary>False hides the caret while keeping editing and selection. Default true.</summary>
+    public bool IsCaretVisible { get; set; } = true;
+
+    private InputType inputType;
+    private TextCapitalization capitalization;
+    private char passwordChar = '\u2022';
+    private int maxLength;
+    /// <summary>Kind of content. Picks the on-screen keyboard, masks passwords and filters typed or pasted characters.
+    /// Assigning <see cref="Text"/> in code is never filtered.</summary>
+    public InputType InputType { get => inputType; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); if (inputType == value) return; inputType = value; CancelComposition(); InvalidateLayout(); } }
+    /// <summary>Automatic capitalization requested from on-screen keyboards. Ignored by hardware keyboards.</summary>
+    public TextCapitalization Capitalization { get => capitalization; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); capitalization = value; } }
+    /// <summary>Keyboard autocorrection. Null enables it for <see cref="InputType.TextString"/> only.</summary>
+    public bool? AutoCorrect { get; set; }
+    /// <summary>Keyboard word suggestions on Android. Always off for passwords. Default true.</summary>
+    public bool ShowSuggestions { get; set; } = true;
+    /// <summary>For password types, shows the characters instead of masking them. Copy and cut stay disabled.</summary>
+    public bool IsPasswordRevealed { get => revealed; set { if (revealed == value) return; revealed = value; InvalidateLayout(); } }
+    private bool revealed;
+    /// <summary>Character drawn for each masked character. Default U+2022 (•).</summary>
+    public char PasswordChar { get => passwordChar; set { if (char.IsControl(value) || char.IsSurrogate(value)) throw new ArgumentOutOfRangeException(nameof(value)); passwordChar = value; InvalidateLayout(); } }
+    /// <summary>Most UTF-16 characters user input may produce; 0 means unlimited. Assigning Text in code is not limited.</summary>
+    public int MaxLength { get => maxLength; set { ArgumentOutOfRangeException.ThrowIfNegative(value); maxLength = value; } }
+    /// <summary>Culture for the decimal separator and number parsing. Null uses the current culture.</summary>
+    public CultureInfo? Culture { get; set; }
+    internal CultureInfo EffectiveCulture => Culture ?? CultureInfo.CurrentCulture;
+    /// <summary>True when the content is displayed masked.</summary>
+    public bool IsMasked => TextInputRules.IsPassword(inputType) && !revealed && LayoutFactory is null;
+
+    internal NativeTextInputRequest NativeRequest
+    {
+        get
+        {
+            var caps = TextInputRules.EffectiveCapitalization(inputType, capitalization);
+            bool correct = TextInputRules.EffectiveAutoCorrect(inputType, AutoCorrect);
+            bool lines = Multiline && inputType == InputType.TextString;
+            int sdlCaps = caps switch { TextCapitalization.Sentences => 1, TextCapitalization.Words => 2, TextCapitalization.Characters => 3, _ => 0 };
+            return new(TextInputRules.SdlType(inputType, revealed), sdlCaps, correct, lines,
+                TextInputRules.AndroidInputType(inputType, revealed, lines, caps, correct, ShowSuggestions), maxLength, placeholder);
+        }
+    }
+
+    /// <summary>Applies the input type and length rules to text about to replace [start, start+length). Null rejects the edit.</summary>
+    private string? Accept(int start, int length, string value)
+    {
+        string separator = TextInputRules.DecimalSeparator(EffectiveCulture);
+        value = TextInputRules.FilterCharacters(inputType, value, separator);
+        if (maxLength > 0)
+        {
+            int room = Math.Max(0, maxLength - (text.Length - length));
+            if (value.Length > room)
+            {
+                int cut = room;
+                if (cut > 0 && char.IsHighSurrogate(value[cut - 1])) cut--;
+                value = value[..cut];
+            }
+        }
+        string result = text.Remove(start, length).Insert(start, value);
+        return TextInputRules.IsValidPartial(inputType, result, separator) ? value : null;
+    }
+
+    private string Mask(string value)
+    {
+        if (!IsMasked || value.Length == 0) return value;
+        var starts = StringInfo.ParseCombiningCharacters(value);
+        var chars = new char[value.Length];
+        Array.Fill(chars, '\u200B'); // zero-width: keeps indices 1:1 with the real text so hit testing and selection still work
+        foreach (int index in starts) chars[index] = passwordChar;
+        return new string(chars);
+    }
     public TextSelection Selection => new(Math.Min(anchor, caret), Math.Abs(anchor - caret));
     public int CaretIndex => caret;
     public string SelectedText => text.Substring(Selection.Start, Selection.Length);
@@ -113,14 +199,22 @@ public sealed class TextEditor
     {
         ArgumentNullException.ThrowIfNull(value);
         if (!IsEnabled||IsReadOnly) return;
-        CancelComposition(); Replace(Selection.Start, Selection.Length, Normalize(value));
+        CancelComposition();
+        if (Accept(Selection.Start, Selection.Length, Normalize(value)) is { } accepted) Replace(Selection.Start, Selection.Length, accepted);
+    }
+    /// <summary>Replaces the whole text as one undoable edit without input filtering; used by the number spinner.</summary>
+    internal void ReplaceAll(string value)
+    {
+        if (!IsEnabled || IsReadOnly) return;
+        CancelComposition(); Replace(0, text.Length, Normalize(value));
     }
     public void Copy()
     {
         if(owner is Text&&SharedSelection is {} shared){shared.Copy();return;}
+        if(TextInputRules.IsPassword(inputType))return;
         if(Selection.Length>0)Clipboard.SetText(SelectedText);
     }
-    public void Cut() { if (!IsReadOnly && Selection.Length > 0) { Copy(); ReplaceSelection(""); } }
+    public void Cut() { if (!IsReadOnly && Selection.Length > 0 && !TextInputRules.IsPassword(inputType)) { Copy(); ReplaceSelection(""); } }
     public void Paste() { if (!IsReadOnly) ReplaceSelection(Clipboard.GetText()); }
     public void Undo() => Restore(undo, redo);
     public void Redo() => Restore(redo, undo);
@@ -182,13 +276,23 @@ public sealed class TextEditor
             return supplied;
         }
         var options = new TextOptions { Wrapping = Multiline ? TextWrapping.Word : TextWrapping.None };
-        if (composition.Length == 0) return new(text, Style, options, Multiline ? width : float.PositiveInfinity);
-        List<TextRun> runs = [new(text[..compositionStart], Style)];
+        string shown = Mask(text);
+        if (composition.Length == 0)
+        {
+            var selection = Selection;
+            if (SelectedTextColor is not { } selected || selection.Length == 0 || !SelectionVisible)
+                return new(shown, Style, options, Multiline ? width : float.PositiveInfinity);
+            int end = selection.Start + selection.Length;
+            return new([new(shown[..selection.Start], Style), new(shown[selection.Start..end], Style with { Foreground = selected }), new(shown[end..], Style)],
+                options, Multiline ? width : float.PositiveInfinity);
+        }
+        string composed = Mask(composition);
+        List<TextRun> runs = [new(shown[..compositionStart], Style)];
         var composing = Style with { Underline = true };
-        runs.Add(new(composition[..preeditStart], composing));
-        runs.Add(new(composition.Substring(preeditStart, preeditLength), composing with { Background = SelectionColor }));
-        runs.Add(new(composition[(preeditStart + preeditLength)..], composing));
-        runs.Add(new(text[(compositionStart + compositionLength)..], Style));
+        runs.Add(new(composed[..preeditStart], composing));
+        runs.Add(new(composed.Substring(preeditStart, preeditLength), composing with { Background = SelectionColor }));
+        runs.Add(new(composed[(preeditStart + preeditLength)..], composing));
+        runs.Add(new(shown[(compositionStart + compositionLength)..], Style));
         return new(runs, options, Multiline ? width : float.PositiveInfinity);
     }
     public Size Measure(Size available)
@@ -215,18 +319,43 @@ public sealed class TextEditor
         return new(area.X + caretRect.X - scrollX, area.Y + VerticalOffset(layout) + caretRect.Y - scrollY, 1, caretRect.Height);
     }
     public Rect TextInputArea { get { using var layout = Layout(ContentBounds.Width); return Caret(layout); } }
+    private Color CurrentSelectionColor => IsFocused ? SelectionColor : InactiveSelectionColor ?? SelectionColor;
+    private bool SelectionVisible => CurrentSelectionColor.A > 0;
+    /// <summary>Whether the caret is in the visible phase of its blink cycle. Steady when the interval is zero.</summary>
+    internal bool CaretPhaseVisible(TimeSpan sinceReset) =>
+        caretBlinkInterval == TimeSpan.Zero || sinceReset.Ticks % caretBlinkInterval.Ticks < caretBlinkInterval.Ticks * 6 / 10;
     public void Draw(DrawingContext context)
     {
         using var layout = Layout(ContentBounds.Width); Rect caretRect = Caret(layout); Rect area = ContentBounds;
         if (text.Length == 0 && composition.Length == 0 && Placeholder.Length > 0)
             context.DrawText(Placeholder, area, Style with { Foreground = PlaceholderColor }, new() { Wrapping = TextWrapping.None });
-        else context.DrawTextLayout(layout, new(area.X - scrollX, area.Y + VerticalOffset(layout) - scrollY), composition.Length == 0 ? Selection : null, SelectionColor, area);
-        if (IsEnabled && IsFocused && !IsReadOnly && Stopwatch.GetElapsedTime(blink).TotalMilliseconds % 1000 < 600)
+        else context.DrawTextLayout(layout, new(area.X - scrollX, area.Y + VerticalOffset(layout) - scrollY), composition.Length == 0 && SelectionVisible ? Selection : null, CurrentSelectionColor, area);
+        if (IsEnabled && IsFocused && !IsReadOnly && IsCaretVisible && CaretPhaseVisible(Stopwatch.GetElapsedTime(blink)))
         {
-            float top = Math.Max(area.Y, caretRect.Y), bottom = Math.Min(area.Y + area.Height, caretRect.Y + caretRect.Height);
-            if (bottom > top && caretRect.X >= area.X && caretRect.X <= area.X + area.Width)
-                context.FillRectangle(new(caretRect.X, top, 1, bottom-top), Style.Foreground);
+            Rect shape = CaretShape(layout, caretRect);
+            float top = Math.Max(area.Y, shape.Y), bottom = Math.Min(area.Y + area.Height, shape.Y + shape.Height);
+            float left = Math.Max(area.X, shape.X), right = Math.Min(area.X + area.Width, shape.X + shape.Width);
+            Color color = caretColor ?? Style.Foreground;
+            if (caretStyle == CaretStyle.Block) color = color with { A = (byte)(color.A / 2) };
+            if (bottom > top && right > left) context.FillRectangle(new(left, top, right - left, bottom - top), color);
         }
+    }
+    /// <summary>Caret rectangle for the current style, in the same coordinates as <paramref name="caret"/> (a 1-unit bar).</summary>
+    internal Rect CaretShape(TextLayout layout, Rect caret)
+    {
+        if (caretStyle == CaretStyle.Bar || composition.Length > 0)
+            return new(caret.X - (caretWidth - 1) / 2, caret.Y, caretWidth, caret.Height);
+        // Width of the next character on the same line, or half an em at a line end.
+        float advance = Style.FontSize / 2;
+        int index = DisplayCaret;
+        if (index < text.Length)
+        {
+            Rect here = layout.GetCaretRectangle(new(index, alternate)), next = layout.GetCaretRectangle(new(Next(index)));
+            if (Math.Abs(next.Y - here.Y) < .1f && Math.Abs(next.X - here.X) > .1f) advance = Math.Abs(next.X - here.X);
+        }
+        return caretStyle == CaretStyle.Block
+            ? new(caret.X, caret.Y, advance, caret.Height)
+            : new(caret.X, caret.Y + caret.Height - caretWidth, advance, caretWidth);
     }
     internal void ProcessPointer(PointerEvent e)
     {
@@ -292,7 +421,8 @@ public sealed class TextEditor
         if (composition.Length > 0)
         {
             int start = compositionStart, length = compositionLength;
-            ClearComposition(false); Replace(start, length, Normalize(e.Text));
+            ClearComposition(false);
+            if (Accept(start, length, Normalize(e.Text)) is { } accepted) Replace(start, length, accepted);
         }
         else ReplaceSelection(e.Text);
         e.Handled = true;

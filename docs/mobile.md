@@ -69,7 +69,7 @@ window.SafeAreaChanged += ApplySafeArea;
 
 **Size targets generously.** Aim for roughly 44 logical units or more for anything tappable. Larger `IndicatorSize` values on [CheckBox](widgets/check-box.md) and [RadioButton](widgets/radio-button.md), and extra button padding, help.
 
-**The keyboard follows focus.** Focusing a widget that accepts text input (such as a `TextBox`) shows the on-screen keyboard, and clearing focus hides it. `window.IsScreenKeyboardShown` reports whether it is visible. Swealium tells the platform where the caret is, so the system can keep it in view.
+**The keyboard follows focus.** Focusing a widget that accepts text input (such as a `TextBox`) shows the on-screen keyboard, and clearing focus hides it. `window.IsScreenKeyboardShown` reports whether it is visible. Swealium tells the platform where the caret is, so the system can keep it in view. Set `TextBox.InputType` to get the right keyboard — e-mail, number pad, phone pad, date, URL or password — and `Capitalization`, `AutoCorrect`, `ShowSuggestions` and `MaxLength` to tune it; see [input types and on-screen keyboards](widgets/text-box.md#input-types-and-on-screen-keyboards). Number fields also get [spin buttons](widgets/text-box.md#number-spinner); `SpinButtonLayout.SideBySide` gives larger touch targets.
 
 **Lock orientation when your layout needs it.** Set `WindowOptions.Orientations`, for example `DisplayOrientations.Portrait` or `DisplayOrientations.Landscape`. On iOS, `Info.plist` must also allow those orientations.
 

@@ -8,6 +8,8 @@ using Button = Swealium.UI.Button;
 using CheckBox = Swealium.UI.CheckBox;
 using RadioButton = Swealium.UI.RadioButton;
 using TextBox = Swealium.UI.TextBox;
+using ToggleSwitch = Swealium.UI.ToggleSwitch;
+using InputType = Swealium.Input.InputType;
 using Text = Swealium.UI.Text;
 using Container = Swealium.UI.Container;
 using ScrollContainer = Swealium.UI.ScrollContainer;
@@ -69,14 +71,25 @@ public static class MobileDemo
 
         var settings = new Container { Gap = 6, Padding = new(16), Radii = new(14), Background = new(32, 43, 62) };
         settings.Children.Add(new Text { Content = "Preferences", Style = new() { Foreground = Color.White, FontSize = 20, FontWeight = 600 } });
-        settings.Children.Add(new CheckBox { Text = "Sync over cellular", Style = Body, IndicatorSize = 24, IsChecked = true });
-        settings.Children.Add(new CheckBox { Text = "Haptic feedback", Style = Body, IndicatorSize = 24 });
+        settings.Children.Add(new ToggleSwitch { Text = "Sync over cellular", Style = Body, IsOn = true, TrackWidth = 52, TrackHeight = 30 });
+        settings.Children.Add(new ToggleSwitch { Text = "Haptic feedback", Style = Body, TrackWidth = 52, TrackHeight = 30 });
+        settings.Children.Add(new CheckBox { Text = "Send anonymous usage data", Style = Body, IndicatorSize = 24 });
         foreach (string mode in new[] { "Automatic theme", "Always light", "Always dark" })
             settings.Children.Add(new RadioButton { Text = mode, Style = Body, IndicatorSize = 24, IsChecked = mode == "Automatic theme" });
         root.Children.Add(settings);
 
         var note = new TextBox { Placeholder = "Tap to type — the on-screen keyboard appears", Height = 52, Style = new() { FontSize = 18 } };
         root.Children.Add(note);
+        // Each field opens the matching keyboard on phones; number fields get large side-by-side spin buttons.
+        root.Children.Add(new TextBox { Placeholder = "E-mail", InputType = InputType.EmailString, Height = 52, Style = new() { FontSize = 18 } });
+        var guests = new TextBox { InputType = InputType.Number, Height = 52, Style = new() { FontSize = 18 } };
+        guests.NumericUpDown.Layout = SpinButtonLayout.SideBySide;
+        guests.NumericUpDown.ButtonWidth = 48;
+        guests.NumericUpDown.Minimum = 1;
+        guests.NumericUpDown.Maximum = 20;
+        guests.Value = 2;
+        root.Children.Add(guests);
+        root.Children.Add(new TextBox { Placeholder = "Phone", InputType = InputType.Phone, Height = 52, Style = new() { FontSize = 18 } });
 
         var lifecycle = new Text { Content = "Lifecycle: running", Style = Muted };
         void OnLifecycle(ApplicationLifecycle change) => lifecycle.Content = $"Lifecycle: {change}";

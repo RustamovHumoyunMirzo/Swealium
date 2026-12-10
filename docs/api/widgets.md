@@ -28,7 +28,7 @@ Every widget also exposes `WidgetEffectCollection Effects { get; }`, initially e
 | ZIndex | 0 | Signed sibling rendering/hit priority; does not change flow/traversal |
 | Radii | zero CornerRadii | Rounded drawing clip/default hit region |
 | Stroke | zero-width default Stroke | Independent left/top/right/bottom inside widths/colors; decorative, no layout inset |
-| FocusStroke | empty in Widget; initialized by Button, CheckBox, RadioButton and TextBox | Automatic focused Stroke, only when no explicit Stroke assignment exists |
+| FocusStroke | empty in Widget; initialized by Button, CheckBox, RadioButton, ToggleSwitch and TextBox | Automatic focused Stroke, only when no explicit Stroke assignment exists |
 | ClipToBounds | true | Clip widget subtree drawing/input to its rounded boundary |
 | GridRow, GridColumn | 0 | Nonnegative zero-based cell in a parent Grid |
 | GridRowSpan, GridColumnSpan | 1 | Positive cell span in a parent Grid |
@@ -182,6 +182,22 @@ Concrete subclassable Widget for mutually exclusive options. Guide and examples:
 | CheckedChanged / OnCheckedChanged() | Raised/called on each actual change |
 
 OnClick sets IsChecked=true; clicking a checked member keeps it checked. Space checks the focused button. Up/Left and Down/Right (without Control, Alt or Super) move focus to the previous/next interactable focusable group member, wrapping, and check it; these key-downs are marked handled. InputManager Tab navigation treats each group as one stop: the checked member, or the first eligible member when none is checked. Group membership is evaluated on demand and is not persisted.
+
+## ToggleSwitch
+
+Concrete subclassable Widget: an on/off switch. Guide, defaults and examples: [ToggleSwitch widget page](../widgets/toggle-switch.md).
+
+| Member | Contract |
+| --- | --- |
+| IsOn / Toggled / OnToggled() | bool, default false. A changed value starts the animation, calls OnToggled, then raises Toggled. Assigning the current value is a no-op |
+| Toggle() | Flips IsOn; OnClick calls it unless the press became a drag |
+| IsAnimated / AnimationDuration / AnimationEasing | true / 180 ms (non-negative; zero snaps) / Easing.CubicOut (non-null) |
+| ThumbPosition | 0..1; follows the drag while dragging, otherwise interpolates from the position at the last change toward the current state |
+| TrackWidth, TrackHeight | Finite positive; ThumbSize null or finite positive; ThumbInset, Spacing, BorderThickness, PressedThumbGrowth finite non-negative; DisabledOpacity 0..1 |
+| LabelPlacement | SwitchLabelPlacement After=0 or Before=1; undefined values rejected |
+| Text / OnText / OffText | Non-null strings; the caption is Text followed by the current state text |
+
+A primary pointer press records a drag origin. Moving 4 units horizontally starts a drag (Move events are then handled); releasing sets IsOn from whether the thumb is past 0.5, raising Toggled only on a change, and marks the release handled so no click follows. Cancel restores the state with an animation. Space and Enter toggle through PressTracker on key-up. Accessibility role Switch, Checked state while on, Invoke action.
 
 ## Alignment and LayoutMode
 
