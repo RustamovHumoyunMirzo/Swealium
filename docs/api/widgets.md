@@ -44,6 +44,7 @@ Setting a numeric Width/Height (including NaN) returns that axis to SizingMode.A
 | IsVisible | true, settable | false collapses layout and suppresses drawing/input |
 | IsEnabled | true, settable | false suppresses subtree input/programmatic clicks but preserves rendering/space |
 | IsHitTestVisible | true, settable | false excludes pointer testing for the entire subtree |
+| AllowDrop | false, settable | true makes this widget a drop target; see [drag and drop](../api/input.md#drag-and-drop) |
 | IsFocusable | false, settable | Eligible for focus when attached and effectively enabled/visible |
 | AcceptsTextInput | false, settable | Opt into native committed-text service while focused |
 | IsFocused | false, read-only | InputManager-owned widget focus |

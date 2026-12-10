@@ -21,7 +21,11 @@ Sealed, public parameterless constructor. Each window exposes its own instance.
 | ProcessPointer(PointerEvent e) | void | Validates interaction, hover/capture, routes pointer event, and optionally synthesizes primary-release click |
 | ProcessKey(KeyEvent e) | void | Routes to focused widget; default unhandled non-repeat Tab navigates |
 | ProcessText(TextInputEvent e) | void | Routes only if focused widget opts into text input |
-| Cancel() | void | Release capture, hover, and widget focus; sends direct cancel/leave notifications as needed |
+| Cancel() | void | Release capture, hover, and widget focus; cancels any drag and clears external drag state; sends direct cancel/leave notifications as needed |
+| BeginDrag(source, data, allowedEffects = Copy\|Move, pointerId = null) | DragOperation | Starts an in-app drag; see [drag and drop](#drag-and-drop) |
+| TryBeginDrag(source, data, allowedEffects, pointerId, out operation) | bool | Same, returning false instead of throwing when no drag can start |
+| CurrentDrag | DragOperation? get | The in-app drag in progress |
+| ProcessExternalDrag(kind, windowPosition, data = null) | void | Feeds a drag from another application |
 
 Null event objects throw ArgumentNullException. Root assignment rejects an already-parented widget or a root owned by another input manager. HitTest may return null for no root/no hit/window policy blocking.
 
@@ -40,6 +44,22 @@ Cancel goes directly to the captured widget; Enter/Leave go directly to each aff
 Eligible focus requires attachment, effective IsVisible/IsEnabled, and IsFocusable. IsHitTestVisible is a pointer policy, not focus eligibility. Default Tab order is depth-first insertion order, independent of ZIndex. Shift reverses it; navigation wraps.
 
 Focus removal updates IsFocused and calls the widget's focus hook/event. Changing Root cancels all interaction. Removed/disabled/invisible targets are invalidated during subsequent processing/render validation.
+
+## Drag and drop
+
+Guide: [drag and drop](../drag-and-drop.md).
+
+**Targets.** Widget.AllowDrop (bool, default false) opts a widget in. While a drag moves, the target is the nearest AllowDrop ancestor-or-self of the hit widget whose effective eligibility allows input. DragEvents are delivered only to that target (no bubbling): protected virtual OnDragInput first, then the DragInput event. Enter precedes Over when the target changes; the old target receives Leave first. Over is repeated on every move and when a modifier key changes during an in-app drag.
+
+**DragEvent** (sealed, InputEvent): Kind (DragEventKind Enter/Over/Leave/Drop), WindowPosition, local Position, Data, AllowedEffects, Effect, Modifiers, nullable PointerId (null for external drags), nullable DragSource (null for external drags), IsExternal. Effect is pre-set to the preferred allowed effect — Copy if Control is held and Copy is allowed, otherwise Move, Copy, then Link — and the handler may set it to None or exactly one allowed flag; other values throw ArgumentOutOfRangeException. The value after Enter/Over is the target's acceptance; Drop is delivered only when it is not None (otherwise the target receives Leave). The Effect after the Drop handler becomes DragOperation.Result. Effect is None and ignored for Leave.
+
+**DragDropEffects** flags: None=0, Copy=1, Move=2, Link=4, All=7. **DragData** (sealed, immutable): Text, Files (never null, defensively copied, null entries rejected), Value (any in-process object), SourceApplication, HasText, HasFiles, IsEmpty, TryGetValue&lt;T&gt;(out T).
+
+**In-app drags.** BeginDrag requires a non-empty subset of All, no active drag, an attached source whose input is available, and a pointer whose primary button/contact is pressed — the given pointerId, else the pressed pointer captured by the source, else a primary pressed pointer. It throws InvalidOperationException otherwise (TryBeginDrag and Widget.TryBeginDrag return false; null arguments and invalid effects still throw). Starting cancels that pointer's capture (the captured widget receives Cancel, so no click is synthesized) and immediately evaluates the target under the pointer. Until completion, every event of that pointer drives the drag: Move updates hover and target, primary Up drops, Leave sends Leave and clears the target. Escape key-down (marked handled), DragOperation.Cancel(), CancelPointer for that pointer, Cancel(), and Root replacement abort with Result None. For mouse drags, CurrentCursor reflects the accepted effect: Copy, Grabbing (Move), Alias (Link), or NoDrop.
+
+**DragOperation** (sealed): Source, Data, AllowedEffects, PointerId, Position (window), Target, Effect (current acceptance), IsCompleted, Result, Completed (Action&lt;DragOperation&gt;, raised once), Cancel() (no-op once completed).
+
+**External drags.** ProcessExternalDrag validates the kind and a finite position; Drop requires non-null data. Enter/Over update the target with an empty payload and AllowedEffects=Copy; Leave clears it; Drop re-evaluates the target at the position, then delivers Drop to an accepting target or Leave to a refusing one. Input that the window cannot currently process clears external state. SwealiumWindow translates SDL drop events: DROP_BEGIN starts a session, DROP_POSITION sends Enter/Over, DROP_FILE and DROP_TEXT accumulate (multiple text items join with a newline), and DROP_COMPLETE sends Drop when content arrived or Leave otherwise. Modal-blocked windows discard drops.
 
 ## InputEvent
 

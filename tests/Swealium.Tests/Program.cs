@@ -102,6 +102,10 @@ Run("radio groups, named scopes, arrow navigation and single Tab stop",Swealium.
 Run("check box and radio indicator pixels",Swealium.Tests.ToggleTests.Pixels);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
+Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);
+Run("external drags: pending hover, file/text drops, rejection and validation",Swealium.Tests.DragDropTests.External);
+Run("native SDL drop events: positions, files, text, empty drags and modal blocking",Swealium.Tests.DragDropTests.NativeDrops);
+Run("mobile surface: safe area, Back key, orientations and lifecycle gating",Swealium.Tests.DragDropTests.Mobile);
 Run("accessibility bridge attach/publish/detach, thread checks, and failure cleanup",Swealium.Tests.InteractionBoundaryTests.BridgeLifecycle);
 Run("gradient kinds, spread modes, color compatibility, and bitmap/path integration",Swealium.Tests.GradientTests.Shapes);
 Run("gradient glyphs, backgrounds, selections, strokes, and recorded vectors",Swealium.Tests.GradientTests.TextAndStrokes);

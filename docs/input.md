@@ -63,6 +63,10 @@ Native text input starts when a focused widget opts in and stops when that focus
 
 ScrollContainer offsets are included in arranged child bounds, so local input and IME placement follow scrolling. Focus reveals descendants through ancestor scroll containers. Nested wheel events bubble when the inner control cannot move; see [scroll input contracts](widgets/scroll-container.md#input-and-limitations).
 
+## Drag and drop
+
+Widgets opt in to drops with `AllowDrop` and handle `DragInput`. Start in-app drags from a pointer handler with `TryBeginDrag`; files and text dragged from other applications arrive through the same events. See the [drag-and-drop guide](drag-and-drop.md).
+
 ## Synthetic input and hosts
 
 ProcessPointer, ProcessKey, and ProcessText accept Swealium-owned event objects. Use a fresh event per dispatch because routing mutates Handled, Source, CurrentTarget, and local Position. Configure Root and arrange the tree first in a standalone host. Run already owns event dispatch; do not run another SDL poll loop alongside it.

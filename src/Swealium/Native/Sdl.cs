@@ -113,6 +113,15 @@ internal static partial class Sdl
         [FieldOffset(24)] public nint Text64;
         [FieldOffset(20)] public nint Text32;
         public readonly nint Text => IntPtr.Size == 8 ? Text64 : Text32;
+        // SDL_DropEvent: windowID(16) x(20) y(24), then source/data pointers aligned to the pointer size.
+        [FieldOffset(20)] public float DropX;
+        [FieldOffset(24)] public float DropY;
+        [FieldOffset(32)] public nint DropSource64;
+        [FieldOffset(28)] public nint DropSource32;
+        [FieldOffset(40)] public nint DropData64;
+        [FieldOffset(32)] public nint DropData32;
+        public readonly nint DropSource => IntPtr.Size == 8 ? DropSource64 : DropSource32;
+        public readonly nint DropData => IntPtr.Size == 8 ? DropData64 : DropData32;
         [FieldOffset(32)] public int EditStart64;
         [FieldOffset(24)] public int EditStart32;
         [FieldOffset(36)] public int EditLength64;

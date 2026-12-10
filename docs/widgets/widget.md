@@ -81,7 +81,7 @@ Cursor is a nullable Swealium.Input.Cursor. Null inherits from an ancestor or wi
 
 `Radii` defaults to zero; `ClipToBounds=true` clips the subtree and hit testing to the normalized rounded shape. `ContainsPoint(Point)` is virtual and uses that shape by default. Overriding it changes hit membership, not drawing. ScrollContainer additionally clips descendants to its viewport even with ClipToBounds=false.
 
-`IsVisible=true` controls collapsed layout and drawing/input. `IsEnabled=true` preserves layout/drawing but gates input through ancestors. `IsHitTestVisible=true` controls subtree pointer eligibility. `IsFocusable=false` and `AcceptsTextInput=false` opt into focus/text services when set. `TextInputArea` is a virtual local rectangle defaulting to ContentBounds; windows translate it to anchor native IME UI.
+`IsVisible=true` controls collapsed layout and drawing/input. `IsEnabled=true` preserves layout/drawing but gates input through ancestors. `IsHitTestVisible=true` controls subtree pointer eligibility. `IsFocusable=false` and `AcceptsTextInput=false` opt into focus/text services when set. `TextInputArea` is a virtual local rectangle defaulting to ContentBounds; windows translate it to anchor native IME UI. `AllowDrop=false` opts the widget (and its non-opted descendants) in as a drop target; drag notifications arrive through `OnDragInput`/`DragInput`, and `TryBeginDrag` starts an in-app drag from the widget. See [drag and drop](../drag-and-drop.md).
 
 | Event | Protected virtual hook called first |
 | --- | --- |

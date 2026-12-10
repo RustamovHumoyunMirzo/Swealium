@@ -37,6 +37,7 @@ public partial class SwealiumWindow : IDisposable
         ValidateWindowSize(this.options.MaximumSize, true);
         ValidateLimits(this.options.MinimumSize, this.options.MaximumSize);
         if (!Enum.IsDefined(this.options.InitialState)) throw new ArgumentOutOfRangeException(nameof(options));
+        if ((this.options.Orientations & ~DisplayOrientations.All) != 0) throw new ArgumentOutOfRangeException(nameof(options));
         background = this.options.Background;
         owner?.VerifyAccess();
         if (owner is { IsCloseRequested: true } || owner?.disposing == true)
@@ -48,6 +49,7 @@ public partial class SwealiumWindow : IDisposable
         if (this.options.IsModal) previousOwnerFocus = owner?.Input.FocusedWidget;
         try
         {
+            SwealiumApplication.ApplyMobileHints(this.options);
             if (SwealiumApplication.HardwareAcceleration)
             {
                 try
@@ -364,12 +366,14 @@ public partial class SwealiumWindow : IDisposable
     {
         VerifyAccess();
         if (e.RoutedWindowId != Id) return;
-        if (IsInputBlocked && (e.Type == 0x210 || e.Type is >= 0x300 and < 0x800 ||e.Type is >=0x1300 and <=0x1307)) return;
+        if (IsInputBlocked && (e.Type == 0x210 || e.Type is >= 0x300 and < 0x800 ||e.Type is >=0x1300 and <=0x1307 || e.Type is >= 0x1000 and <= 0x1004)) { if (e.Type is >= 0x1000 and <= 0x1004) ResetExternalDrop(); return; }
         if (e.Type == 0x210) { RequestClose(); return; }
         if (e.Type is 0x2000 or 0x2001) ReleaseSurface();
         HandleWindowEvent(e);
         if (disposed || IsCloseRequested) return;
         if (e.Type is 0x20d or 0x20f) {if(Sdl.SDL_GetMouseFocus()==0)SdlCursorManager.ReleaseWindow(window);return;}
+        if (e.Type is >= 0x1000 and <= 0x1004) { HandleExternalDrop(e); return; }
+        if (e.Type is 0x300 or 0x301 && e.ScanCode == 282) { HandleBackKey(e); return; }
         SdlInput.Dispatch(e, Input);
         SyncCursor();
     }

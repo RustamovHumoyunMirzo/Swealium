@@ -3,7 +3,7 @@ using Swealium.UI;
 namespace Swealium.Input;
 
 /// <summary>Routes framework input through a retained tree. Use only on the UI thread.</summary>
-public sealed class InputManager
+public sealed partial class InputManager
 {
     public InputManager(){TextSelection=new(this);}
     public SharedTextSelection TextSelection {get;}
@@ -30,6 +30,7 @@ public sealed class InputManager
     {
         get
         {
+            if(DragCursor() is {} dragging)return dragging;
             pointers.TryGetValue(lastMouse,out var mouse);
             Widget? node=mouse?.Captured??mouse?.Hovered.FirstOrDefault();
             for(;node is not null;node=node.Parent)if(node.Cursor is {IsDisposed:false} cursor)return cursor;
@@ -116,6 +117,7 @@ public sealed class InputManager
     {
         if (CanProcessInput?.Invoke() == false) { Cancel(); return; }
         TextSelection.Validate(true);
+        ValidateDrag();
         if (FocusedWidget is not null && (!IsAttached(FocusedWidget) || !FocusedWidget.IsFocusable)) Focus(null);
         foreach(var pointer in pointers.Values.ToArray())
         {
@@ -137,6 +139,7 @@ public sealed class InputManager
             state.Primary=e.HasExplicitPrimary?e.IsPrimary:e.DeviceKind==PointerDeviceKind.Mouse||!pointers.Values.Any(p=>p!=state&&p.Id.Device==e.DeviceKind&&p.Buttons!=PointerButtons.None);
         }
         if(e.DeviceKind==PointerDeviceKind.Mouse)lastMouse=e.PointerId;
+        if(ProcessDragPointer(state,e))return;
         if(e.Kind==PointerEventKind.Leave){state.Present=false;UpdateHover(state,null);return;}
         state.Position=e.WindowPosition;state.Pressure=e.Pressure;state.Present=true;state.Eraser=e.IsEraser;state.TiltX=e.TiltX;state.TiltY=e.TiltY;
         if(e.Kind==PointerEventKind.Down&&state.Buttons==PointerButtons.None&&!e.HasExplicitPrimary)
@@ -176,6 +179,11 @@ public sealed class InputManager
         e.Modifiers |= heldModifiers.Aggregate(KeyModifiers.None,(value,key)=>value|Modifier(key));
         Modifiers=e.Modifiers;
         Validate();
+        if (drag is { } dragging)
+        {
+            if (e.IsDown && e.Key == Key.Escape) { CancelDrag(dragging); e.Handled = true; return; }
+            if (Modifier(e.Key) != KeyModifiers.None) UpdateDragTarget(dragging, dragging.Position, Modifiers);
+        }
         if (FocusedWidget is { } focused) Route(focused, e, widget => widget.RaiseKey(e));
         bool command=(e.Modifiers&(KeyModifiers.Control|KeyModifiers.Super))!=0&&!e.Modifiers.HasFlag(KeyModifiers.Alt);
         if(!e.Handled&&e.IsDown&&command&&e.Key==Key.C&&TextSelection.SelectedText.Length>0){TextSelection.Copy();e.Handled=true;}
@@ -282,12 +290,13 @@ public sealed class InputManager
     public void ReleasePointerCapture(PointerId id){if(pointers.TryGetValue(id,out var pointer))ChangeCapture(pointer,null,true);}
     public void CancelPointer(PointerId id)
     {
+        if(drag is {} dragging&&dragging.PointerId==id)CancelDrag(dragging);
         if(!pointers.TryGetValue(id,out var pointer))return;
         pointer.Cancelled=true;
         ChangeCapture(pointer,null,true);UpdateHover(pointer,null);pointers.Remove(id);
     }
     /// <summary>Release capture, hover, and keyboard focus after window deactivation or root replacement.</summary>
-    public void Cancel() {heldModifiers.Clear();Modifiers=KeyModifiers.None;foreach(var id in pointers.Keys.ToArray())CancelPointer(id);Focus(null);}
+    public void Cancel() {ClearExternal();heldModifiers.Clear();Modifiers=KeyModifiers.None;foreach(var id in pointers.Keys.ToArray())CancelPointer(id);Focus(null);}
     private static PointerButtons ButtonFlag(PointerButton button)=>button switch
     {PointerButton.Primary=>PointerButtons.Primary,PointerButton.Middle=>PointerButtons.Middle,PointerButton.Secondary=>PointerButtons.Secondary,PointerButton.Back=>PointerButtons.Back,PointerButton.Forward=>PointerButtons.Forward,_=>PointerButtons.None};
     private static KeyModifiers Modifier(Key key)=>key switch

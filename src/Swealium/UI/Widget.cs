@@ -188,6 +188,10 @@ public abstract class Widget
     public event Action<TextCompositionEvent>? CompositionInput;
     public event Action<TextCandidatesEvent>? CandidatesInput;
     public event Action? FocusChanged;
+    /// <summary>Opt in to receiving DragEvents. Drags target the nearest AllowDrop ancestor-or-self under the pointer.</summary>
+    public bool AllowDrop { get; set; }
+    /// <summary>Enter, Over, Leave and Drop notifications while this widget is the drop target.</summary>
+    public event Action<DragEvent>? DragInput;
 
     public abstract void Draw(DrawingContext context);
     /// <summary>Draw after descendants and before the widget's decorative stroke.</summary>
@@ -217,6 +221,20 @@ public abstract class Widget
     protected virtual void OnCompositionInput(TextCompositionEvent e) { }
     protected virtual void OnCandidatesInput(TextCandidatesEvent e) { }
     protected virtual void OnFocusChanged() { }
+    /// <summary>Runs before DragInput subscribers. Set e.Effect on Enter/Over/Drop to accept or reject.</summary>
+    protected virtual void OnDragInput(DragEvent e) { }
+    internal void RaiseDrag(DragEvent e) { OnDragInput(e); DragInput?.Invoke(e); }
+    /// <summary>
+    /// Start an in-app drag from this widget through the input tree it belongs to. Returns false when the widget
+    /// is not in a window's tree, another drag is active, or the pointer is not pressed. See InputManager.BeginDrag.
+    /// </summary>
+    public bool TryBeginDrag(DragData data, DragDropEffects allowedEffects, PointerId? pointerId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DragOperation? operation)
+    {
+        Widget root = this;
+        while (root.Parent is not null) root = root.Parent;
+        operation = null;
+        return root.RootOwner is { } input && input.TryBeginDrag(this, data, allowedEffects, pointerId, out operation);
+    }
     internal void RaisePointer(PointerEvent e) { OnPointerInput(e); TextEditor?.ProcessPointer(e); PointerInput?.Invoke(e); }
     internal void RaiseKey(KeyEvent e) { OnKeyboardInput(e); TextEditor?.ProcessKey(e); KeyboardInput?.Invoke(e); }
     internal void RaiseText(TextInputEvent e) { OnTextInput(e); if(!e.Handled)TextEditor?.ProcessText(e); TextInput?.Invoke(e); }
