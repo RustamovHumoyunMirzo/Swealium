@@ -88,6 +88,7 @@ internal static class SdlInput
         1 => PointerButton.Primary, 2 => PointerButton.Middle, 3 => PointerButton.Secondary,
         4 => PointerButton.Back, 5 => PointerButton.Forward, _ => PointerButton.None
     };
+    internal static KeyModifiers KeyModifiersFrom(ushort value) => Modifiers(value);
     private static KeyModifiers Modifiers(ushort value) =>
         ((value & 0x0003) != 0 ? KeyModifiers.Shift : 0) |
         ((value & 0x00c0) != 0 ? KeyModifiers.Control : 0) |
@@ -117,6 +118,7 @@ internal static class SdlInput
         >= 4 and <= 29 => Key.A + (scan - 4),
         >= 30 and <= 39 => Key.D1 + (scan - 30),
         >= 58 and <= 69 => Key.F1 + (scan - 58),
+        282 => Key.Back,
         40 => Key.Enter, 41 => Key.Escape, 42 => Key.Backspace, 43 => Key.Tab, 44 => Key.Space,
         73 => Key.Insert, 74 => Key.Home, 75 => Key.PageUp, 76 => Key.Delete, 77 => Key.End, 78 => Key.PageDown,
         79 => Key.Right, 80 => Key.Left, 81 => Key.Down, 82 => Key.Up,

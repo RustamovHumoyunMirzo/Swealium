@@ -14,8 +14,11 @@ Static owner of one managed SDL session.
 | CreateWindow(options = null) | Returns a newly registered independent SwealiumWindow | Requires active Run and UI thread |
 | Windows | IReadOnlyList<SwealiumWindow>, read-only | New snapshot on each access; empty outside a session |
 | Exit() | void | Requests closure of all current windows; Closing can cancel |
+| IsMobile | bool, static | True on Android and iOS |
+| IsInBackground | bool, static | True from EnteringBackground (or Terminating) until EnteredForeground; frames are not rendered meanwhile |
+| LifecycleChanged | Action&lt;ApplicationLifecycle&gt;, static | UI-thread lifecycle notifications; handlers persist across sessions |
 
-Only one Run may be active. Nested/concurrent Run throws InvalidOperationException. Android/iOS Run throws PlatformNotSupportedException because native hosts are missing. Exceptions escaping configure/UI callbacks terminate the session; cleanup is attempted before the first failure is rethrown.
+Only one Run may be active. Nested/concurrent Run throws InvalidOperationException. On iOS, Run calls SDL_RunApp to enter UIKit and runs the session inside it; call it from Main. On Android, call it from an SDLActivity subclass's Main override, which runs on SDL's main thread. See the [mobile guide](../mobile.md). Exceptions escaping configure/UI callbacks terminate the session; cleanup is attempted before the first failure is rethrown.
 
 The synchronization context supports asynchronous Post while alive. Cross-thread Send is unsupported. It does not keep a session alive after all windows and queued callbacks are gone. Do not post detached UI work after shutdown.
 
@@ -159,6 +162,20 @@ TryGetNativeWindowHandle(out NativeWindowHandle handle) returns false/default wh
 NativeWindowHandle is a readonly positional record struct with Kind, nuint Value, optional nint Display=0, and IsValid. Its constructor does not validate that a manually supplied OS object is live. IsValid means Kind != None and Value != 0 only.
 
 NativeWindowKind values: None, Win32, Cocoa, UIKit, Android, X11, Wayland. Value is HWND/NSWindow*/UIWindow*/ANativeWindow*/X11 Window ID/wl_surface* respectively. Display is the borrowed X11/Wayland connection when provided. See [interop lifetime rules](../native-interop.md).
+
+## Mobile lifecycle and safe areas
+
+ApplicationLifecycle values: Terminating, LowMemory, EnteringBackground, EnteredBackground, EnteringForeground, EnteredForeground. They map one-to-one to SDL application events and are raised from the event loop on the UI thread, in order. An SDL event watch also closes the rendering gate synchronously when Terminating, EnteringBackground or EnteredBackground is pushed, so no frame is drawn after the OS announces backgrounding. While IsInBackground is true the loop delays 50 ms per iteration instead of pacing at about 60 Hz. Run resets IsInBackground on start and exit.
+
+| SwealiumWindow member | Contract |
+| --- | --- |
+| SafeArea | Rect in logical client coordinates excluding notches, rounded corners, system bars and the home indicator. Falls back to the full client area when SDL reports none, as on desktop |
+| SafeAreaInsets | Thickness distances from each client edge to SafeArea; never negative |
+| SafeAreaChanged / OnSafeAreaChanged() | Raised after SDL reports a safe-area change (rotation, cut-outs, system bars), after the viewport is updated |
+| IsScreenKeyboardShown | bool; whether the platform on-screen keyboard is visible for this window. It is shown while a widget with AcceptsTextInput has focus |
+| OnBackRequested() | Protected virtual; runs for an unhandled, non-repeat Key.Back press. Default calls RequestClose on Android and does nothing elsewhere |
+
+WindowOptions.Orientations is a DisplayOrientations flags value (Default=0, Portrait=1, PortraitUpsideDown=2, LandscapeLeft=4, LandscapeRight=8, Landscape, All). A non-Default value sets the SDL_ORIENTATIONS hint before the window is created; undefined bits throw ArgumentOutOfRangeException from the window constructor. On Android and iOS windows are full-screen: Width, Height, Position, sizing limits and desktop-only styles are ignored. Run also sets SDL_ANDROID_TRAP_BACK_BUTTON so the Back button reaches the app as Key.Back.
 
 ## Window value types and enums
 

@@ -1,13 +1,31 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Swealium.Native;
 using Swealium.Animation;
 namespace Swealium;
 
-/// <summary>Owns SDL and the event loop for all application windows. Invoke Run on the process main thread.</summary>
-public static class SwealiumApplication
+/// <summary>OS application lifecycle notifications, mostly raised on Android and iOS.</summary>
+public enum ApplicationLifecycle { Terminating, LowMemory, EnteringBackground, EnteredBackground, EnteringForeground, EnteredForeground }
+
+/// <summary>
+/// Owns SDL and the event loop for all application windows. Invoke Run on the process main thread
+/// (on Android: from the SDLActivity Main override, which runs on SDL's main thread).
+/// </summary>
+public static unsafe class SwealiumApplication
 {
+    private static volatile bool background;
+    /// <summary>True from EnteringBackground until EnteredForeground. Rendering is suspended meanwhile.</summary>
+    public static bool IsInBackground => background;
+    /// <summary>
+    /// Raised on the UI thread for OS lifecycle changes. Save state on EnteringBackground: mobile systems may
+    /// terminate a background app without further notice. Handlers are not removed when Run returns.
+    /// </summary>
+    public static event Action<ApplicationLifecycle>? LifecycleChanged;
+    /// <summary>True on Android and iOS, where windows are full-screen and the OS owns the application lifecycle.</summary>
+    public static bool IsMobile => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
     private static int running;
     private static bool antiAliasing = true, hardwareAcceleration = true;
     /// <summary>Default edge smoothing for new drawing contexts. May change on the UI thread between frames.</summary>
@@ -19,6 +37,7 @@ public static class SwealiumApplication
         set { VerifyAccess(); if (Volatile.Read(ref running) != 0) throw new InvalidOperationException("Set HardwareAcceleration before Run."); hardwareAcceleration = value; }
     }
     private static Session? current;
+    private static bool watching;
     internal static void VerifyAnimationAccess()
     {
         VerifyAccess();
@@ -60,10 +79,79 @@ public static class SwealiumApplication
     }
     internal static void Unregister(SwealiumWindow window) => current?.Windows.Remove(window.Id);
 
+    /// <summary>
+    /// Initialize SDL, create the first window, and run the event loop until every window closes.
+    /// On iOS this enters UIKit through SDL_RunApp first, so call it from the app's Main. On Android call it
+    /// from an SDLActivity subclass's Main override. See docs/mobile.md.
+    /// </summary>
     public static void Run(WindowOptions? options = null, Action<SwealiumWindow>? configure = null)
     {
-        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
-            throw new PlatformNotSupportedException("Mobile requires a native lifecycle host.");
+        Sdl.ConfigureNativeResolution();
+        if (OperatingSystem.IsIOS() && !insideRunApp)
+        {
+            if (Volatile.Read(ref running) != 0) throw new InvalidOperationException("Only one Swealium application can run at a time.");
+            pendingIos = (options, configure); pendingFailure = null;
+            try { _ = Sdl.SDL_RunApp(0, 0, &IosMain, 0); }
+            finally { pendingIos = default; }
+            if (pendingFailure is { } failed) { pendingFailure = null; ExceptionDispatchInfo.Capture(failed).Throw(); }
+            return;
+        }
+        RunLoop(options, configure);
+    }
+    private static bool insideRunApp;
+    private static (WindowOptions? Options, Action<SwealiumWindow>? Configure) pendingIos;
+    private static Exception? pendingFailure;
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int IosMain(int argc, nint argv)
+    {
+        insideRunApp = true;
+        try { RunLoop(pendingIos.Options, pendingIos.Configure); return 0; }
+        catch (Exception error) { pendingFailure = error; Console.Error.WriteLine(error); return 1; }
+        finally { insideRunApp = false; }
+    }
+    /// <summary>
+    /// SDL requires timely handling of background transitions (iOS forbids GPU work in the background), so a
+    /// watch flips the render gate as soon as the event is pushed. It runs no user code.
+    /// </summary>
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static byte LifecycleWatch(nint userdata, Sdl.Event* e)
+    {
+        if (e->Type is 0x101 or 0x103 or 0x104) background = true;
+        return 1;
+    }
+    internal static void ApplyMobileHints(WindowOptions options)
+    {
+        if (options.Orientations != DisplayOrientations.Default)
+            _ = Sdl.SDL_SetHint("SDL_ORIENTATIONS", OrientationHint(options.Orientations));
+    }
+    internal static string OrientationHint(DisplayOrientations value)
+    {
+        var names = new List<string>();
+        if (value.HasFlag(DisplayOrientations.LandscapeLeft)) names.Add("LandscapeLeft");
+        if (value.HasFlag(DisplayOrientations.LandscapeRight)) names.Add("LandscapeRight");
+        if (value.HasFlag(DisplayOrientations.Portrait)) names.Add("Portrait");
+        if (value.HasFlag(DisplayOrientations.PortraitUpsideDown)) names.Add("PortraitUpsideDown");
+        return string.Join(' ', names);
+    }
+    private static void RaiseLifecycle(uint type)
+    {
+        ApplicationLifecycle? change = type switch
+        {
+            0x101 => ApplicationLifecycle.Terminating, 0x102 => ApplicationLifecycle.LowMemory,
+            0x103 => ApplicationLifecycle.EnteringBackground, 0x104 => ApplicationLifecycle.EnteredBackground,
+            0x105 => ApplicationLifecycle.EnteringForeground, 0x106 => ApplicationLifecycle.EnteredForeground,
+            _ => null
+        };
+        if (change is not { } value) return;
+        if (value is ApplicationLifecycle.EnteringBackground or ApplicationLifecycle.EnteredBackground or ApplicationLifecycle.Terminating) background = true;
+        if (value == ApplicationLifecycle.EnteredForeground) background = false;
+        LifecycleChanged?.Invoke(value);
+    }
+    /// <summary>Test seam: process a lifecycle event type exactly as the loop does.</summary>
+    internal static void SimulateLifecycle(uint type) => RaiseLifecycle(type);
+
+    private static void RunLoop(WindowOptions? options, Action<SwealiumWindow>? configure)
+    {
         if (Interlocked.Exchange(ref running, 1) != 0)
             throw new InvalidOperationException("Only one Swealium application can run at a time.");
         var previousContext = SynchronizationContext.Current;
@@ -75,8 +163,12 @@ public static class SwealiumApplication
         {
             Sdl.SDL_SetMainReady();
             _ = Sdl.SDL_SetHint("SDL_IME_IMPLEMENTED_UI", "composition,candidates");
+            // Deliver the Android Back button as Key.Back instead of letting the OS finish the activity.
+            _ = Sdl.SDL_SetHint("SDL_ANDROID_TRAP_BACK_BUTTON", "1");
             Sdl.Check(Sdl.SDL_Init(0x20));
             initialized = true;
+            background = false;
+            watching = Sdl.SDL_AddEventWatch(&LifecycleWatch, 0);
             SynchronizationContext.SetSynchronizationContext(session);
             var first = new SwealiumWindow(options);
             configure?.Invoke(first);
@@ -88,6 +180,7 @@ public static class SwealiumApplication
                 while (Sdl.SDL_PollEvent(out var e))
                 {
                     if (e.Type == 0x100) Exit();
+                    else if (e.Type is >= 0x101 and <= 0x106) RaiseLifecycle(e.Type);
                     else if(e.Type==0x1301&&e.WindowId==0)
                     {foreach(var member in session.Windows.Values.ToArray())member.Input.CancelPointer(new(Input.PointerDeviceKind.Pen,(uint)e.Data1));}
                     else if (session.Windows.TryGetValue(e.RoutedWindowId, out var target) && !target.IsDisposed && !target.IsCloseRequested)
@@ -98,10 +191,11 @@ public static class SwealiumApplication
                 if(session.Windows.Count>0)
                     foreach(var animation in session.Animations.ToArray())
                         if(session.Animations.Contains(animation))animation.Tick(animationTime);
-                foreach (var window in session.Windows.Values.ToArray())
-                    if (!window.IsDisposed && !window.IsCloseRequested) window.Render();
+                if (!background)
+                    foreach (var window in session.Windows.Values.ToArray())
+                        if (!window.IsDisposed && !window.IsCloseRequested) window.Render();
                 session.CloseRequested();
-                Sdl.SDL_Delay((uint)Math.Max(1, 16 - Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds));
+                Sdl.SDL_Delay(background ? 50u : (uint)Math.Max(1, 16 - Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds));
             }
         }
         catch (Exception error) { failure = error; }
@@ -121,6 +215,8 @@ public static class SwealiumApplication
             }
             SynchronizationContext.SetSynchronizationContext(previousContext);
             current = null;
+            if (watching) { Sdl.SDL_RemoveEventWatch(&LifecycleWatch, 0); watching = false; }
+            background = false;
             try { if (initialized) {try{SdlCursorManager.Shutdown();}finally{Sdl.SDL_Quit();}} }
             finally { Volatile.Write(ref running, 0); }
         }

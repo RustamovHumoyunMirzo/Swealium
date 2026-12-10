@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Swealium\Swealium.csproj" />
+    <Compile Include="..\Swealium.Mobile\MobileDemo.cs" Link="MobileDemo.cs" />
     <None Update="cat.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Aldo.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

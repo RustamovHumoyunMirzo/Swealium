@@ -38,9 +38,11 @@ On Windows and macOS there is nothing else to install: the managed dependencies 
 
 **Real text.** Shaping, bidirectional text, font fallback, a small HTML subset for styled runs, selectable labels, and a full editor with undo, clipboard, and IME composition. Load your own fonts and use OpenType features and variable axes. See [text](docs/text.md) and [fonts](docs/fonts.md).
 
-**Input done properly.** Mouse, touch, and pen as separate pointers with their own capture and hover, keyboard focus with Tab navigation, routed and bubbling events, and custom or system cursors. See [input](docs/input.md) and [multiple pointers](docs/multiple-pointers.md).
+**Input done properly.** Mouse, touch, and pen as separate pointers with their own capture and hover, keyboard focus with Tab navigation, routed and bubbling events, and custom or system cursors. Drag and drop works within your app with any .NET object, and accepts files and text dragged in from other applications. See [input](docs/input.md), [multiple pointers](docs/multiple-pointers.md), and [drag and drop](docs/drag-and-drop.md).
 
 **Polish when you want it.** [Gradients](docs/gradients.md) anywhere a color is accepted, blur and glass [effects](docs/effects.md), drop shadows, ripples, transforms, outlines, and a UI-thread [animation](docs/animation.md) clock with easing.
+
+**Phones and tablets too.** The same widget tree runs on Android and iOS, with touch, safe-area insets, the on-screen keyboard, the Android Back button, and app lifecycle events. Ready-made sample apps show the entry points; see [mobile](docs/mobile.md).
 
 **Desktop plumbing.** Multiple and owned windows, modal dialogs with async results, native message boxes, borrowed native handles for interop, and an [accessibility](docs/accessibility.md) snapshot/action layer ready for a platform bridge.
 
@@ -51,6 +53,7 @@ The sample app contains a demo for each area. Clone the repository and run any o
 ```sh
 dotnet run --project samples/Swealium.Sample                      # layout, windows, and dialogs
 dotnet run --project samples/Swealium.Sample -- --toggle-demo     # check boxes and radio buttons
+dotnet run --project samples/Swealium.Sample -- --mobile-demo     # the Android/iOS demo: drag and drop, safe areas
 dotnet run --project samples/Swealium.Sample -- --text-demo       # shaping and editing
 ```
 
@@ -62,7 +65,7 @@ The [documentation index](docs/README.md) is the place to start. It is organised
 
 ## Platform status
 
-Swealium 0.1.0 targets desktop applications on .NET 10. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS; Windows x64 has also been verified with real, visible windows. iOS and Android hosts are not implemented yet. The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified.
+Swealium 0.1.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows. The mobile apps have not yet been run on devices in CI. The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified.
 
 CheckBox and RadioButton live on `main` and will ship with the next NuGet release.
 

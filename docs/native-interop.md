@@ -56,7 +56,7 @@ The query API and result shape are portable. The meaning of the raw value is nec
 
 No raw SDL_Window pointer or Skia object is exposed publicly. X11's numeric identifier uses nuint to preserve the active process architecture's native width. Display is a borrowed pointer, not a managed object.
 
-The headless suite tests mappings for all supported descriptor kinds using synthetic property bags. A real Windows query is checked by the native-window-controls test. Cocoa/UIKit/Android/X11/Wayland integration still requires runtime verification on those environments. Providing handle mappings does not implement the missing iOS/Android application hosts.
+The headless suite tests mappings for all supported descriptor kinds using synthetic property bags. A real Windows query is checked by the native-window-controls test. Cocoa/UIKit/Android/X11/Wayland integration still requires runtime verification on those environments. Android and iOS application hosting is covered separately in the [mobile guide](mobile.md).
 
 Upstream definitions: [portable SDL window IDs](https://wiki.libsdl.org/SDL3/SDL_GetWindowID), [native window properties and backend lifetimes](https://wiki.libsdl.org/SDL3/SDL_GetWindowProperties).
 

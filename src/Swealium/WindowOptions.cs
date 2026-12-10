@@ -1,7 +1,15 @@
 using Swealium.Graphics;
 namespace Swealium;
 
-/// <summary>Window dimensions are logical screen coordinates.</summary>
+/// <summary>Screen orientations a mobile app permits. Default leaves the platform/app-manifest choice unchanged.</summary>
+[Flags]
+public enum DisplayOrientations
+{
+    Default = 0, Portrait = 1, PortraitUpsideDown = 2, LandscapeLeft = 4, LandscapeRight = 8,
+    Landscape = LandscapeLeft | LandscapeRight, All = Portrait | PortraitUpsideDown | Landscape
+}
+
+/// <summary>Window dimensions are logical screen coordinates. On Android and iOS windows are full-screen and Width/Height are ignored.</summary>
 public sealed record WindowOptions
 {
     public string Title { get; init; } = "Swealium";
@@ -22,4 +30,6 @@ public sealed record WindowOptions
     public WindowState InitialState { get; init; } = WindowState.Normal;
     /// <summary>Requires an owner. Use ShowDialog for custom modal dialogs.</summary>
     public bool IsModal { get; init; }
+    /// <summary>Mobile orientation lock, applied through SDL before the window is created. Ignored on desktop.</summary>
+    public DisplayOrientations Orientations { get; init; }
 }

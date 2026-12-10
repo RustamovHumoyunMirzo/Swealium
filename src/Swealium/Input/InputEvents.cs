@@ -20,7 +20,9 @@ public enum Key
     D1, D2, D3, D4, D5, D6, D7, D8, D9, D0,
     Enter, Escape, Backspace, Tab, Space, Left, Right, Up, Down, Home, End, PageUp, PageDown, Insert, Delete,
     F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
-    LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt, LeftSuper, RightSuper
+    LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt, LeftSuper, RightSuper,
+    /// <summary>Android system Back, or an application-control Back key on desktop keyboards.</summary>
+    Back
 }
 public abstract class InputEvent
 {

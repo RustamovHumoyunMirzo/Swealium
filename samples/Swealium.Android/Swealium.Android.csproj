@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Requires the .NET Android workload: dotnet workload install android -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Swealium.AndroidSample</RootNamespace>
+    <ApplicationId>dev.swealium.sample</ApplicationId>
+    <ApplicationTitle>Swealium</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- Platform SDK warnings vary between workload releases; keep the sample buildable across them. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Swealium\Swealium.csproj" />
+    <Compile Include="..\Swealium.Mobile\MobileDemo.cs" Link="MobileDemo.cs" />
+  </ItemGroup>
+
+</Project>

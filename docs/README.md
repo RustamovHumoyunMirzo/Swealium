@@ -16,6 +16,8 @@ Documentation for **0.1.0 / .NET 10**. This describes the implemented API in thi
 | Guide | Topics |
 | --- | --- |
 | [Windows and lifecycle](windows.md) | Independent windows, ownership, close cancellation, visibility, state, events, subclass hooks |
+| [Drag and drop](drag-and-drop.md) | Drop targets, effects, starting in-app drags, payloads, files and text from other apps |
+| [Android and iOS](mobile.md) | Mobile entry points, safe areas, touch, on-screen keyboard, Back button, app lifecycle |
 | [Dialogs and system prompts](dialogs.md) | Nested modality, async results, native warnings, confirmation presets |
 | [Layout](layout.md) | Measure/arrange, box model, stack/overlay/absolute, alignment, growth, constraints, clipping |
 | [Grid](grid.md) | Fixed/content/fraction tracks, cell placement, spans, implicit tracks, row/column limits |

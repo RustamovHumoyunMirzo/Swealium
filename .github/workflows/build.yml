@@ -115,6 +115,11 @@ jobs:
         env:
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+      - name: Run shared mobile demo with touch drag and drop
+        run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --mobile-demo --smoke-test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          SDL_RENDER_DRIVER: software
       - name: Render loaded Aldo font and shaped text
         run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --font-demo --smoke-test
         env:
@@ -136,3 +141,62 @@ jobs:
         env:
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+  android:
+    # Builds the Android sample APK and verifies that every native library Swealium needs is packaged.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the .NET Android workload
+        run: |
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; fi
+          dotnet workload install android
+      - name: Install Android SDK platform dependencies
+        run: dotnet build samples/Swealium.Android -t:InstallAndroidDependencies -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+      - name: Build the Android sample APK
+        run: dotnet build samples/Swealium.Android -c Debug -p:EmbedAssembliesIntoApk=true -p:AndroidSdkDirectory="$ANDROID_HOME"
+      - name: Verify packaged native libraries
+        shell: bash
+        run: |
+          apk=$(find samples/Swealium.Android/bin/Debug -name '*-Signed.apk' | head -n 1)
+          test -n "$apk" || { echo "No signed APK was produced"; exit 1; }
+          unzip -l "$apk" > apk-contents.txt
+          for lib in arm64-v8a/libSDL3.so arm64-v8a/libSkiaSharp.so arm64-v8a/libHarfBuzzSharp.so x86_64/libSDL3.so; do
+            grep -q "lib/$lib" apk-contents.txt || { echo "Missing lib/$lib in $apk"; exit 1; }
+          done
+          grep -q "classes.*\.dex" apk-contents.txt
+          echo "APK contains SDL3, SkiaSharp and HarfBuzz for arm64-v8a and x86_64: $apk"
+
+  ios:
+    # Builds the iOS sample for the simulator (no signing) and verifies the app bundle links SDL3.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Select the newest installed Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+      - name: Install the .NET iOS workload
+        run: dotnet workload install ios
+      - name: Build the iOS simulator app
+        run: dotnet build samples/Swealium.iOS -c Debug -r iossimulator-x64
+      - name: Verify the app bundle
+        run: |
+          app=$(find samples/Swealium.iOS/bin/Debug -name 'Swealium.iOS.app' -type d | head -n 1)
+          test -n "$app" || { echo "No .app bundle was produced"; exit 1; }
+          ls "$app" "$app/Frameworks" || true
+          test -e "$app/Frameworks/SDL3.framework/SDL3" || { echo "SDL3.framework is not embedded in $app"; exit 1; }
+          echo "App bundle embeds SDL3.framework: $app"

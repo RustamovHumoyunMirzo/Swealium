@@ -257,6 +257,31 @@ if(args.Contains("--list-demo"))
     });
     return;
 }
+if(args.Contains("--mobile-demo"))
+{
+    // The same UI the Android and iOS apps run, hosted in a phone-sized desktop window.
+    SwealiumApplication.Run(Swealium.MobileSample.MobileDemo.Options,window=>
+    {
+        var board=Swealium.MobileSample.MobileDemo.Build(window);
+        if(!smokeTest)return;
+        int frames=0;
+        window.Paint+=(_,_)=>
+        {
+            if(++frames!=2)return;
+            // Drag the first "To do" card into "Done" with a touch contact, exactly as a finger would.
+            var card=board.Todo.Children.OfType<Button>().First();var finger=new PointerId(PointerDeviceKind.Touch,1,1);
+            Point from=card.ToWindow(new Point(10,10)),to=board.Done.ToWindow(new Point(board.Done.ActualWidth/2,board.Done.ActualHeight-10));
+            window.Input.ProcessPointer(new(PointerEventKind.Down,from,PointerButton.Primary,pointerId:finger));
+            window.Input.ProcessPointer(new(PointerEventKind.Move,new(from.X+20,from.Y),pointerId:finger));
+            window.Input.ProcessPointer(new(PointerEventKind.Move,to,pointerId:finger));
+            window.Input.ProcessPointer(new(PointerEventKind.Up,to,PointerButton.Primary,pointerId:finger));
+            if(card.Parent!=board.Done||card.Opacity!=1)throw new InvalidOperationException("Mobile demo drag and drop failed.");
+            window.Input.ProcessExternalDrag(DragEventKind.Drop,new(20,20),new DragData{Files=["/tmp/report.pdf"]});
+        };
+        window.Paint+=(_,_)=>{if(frames==4)window.RequestClose();};
+    });
+    return;
+}
 if(args.Contains("--toggle-demo"))
 {
     SwealiumApplication.Run(new(){Title="Swealium - check boxes and radio buttons",Width=860,Height=600},window=>

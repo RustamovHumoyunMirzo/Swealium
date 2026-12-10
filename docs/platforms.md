@@ -10,7 +10,8 @@
 | Windows x86/ARM64 | Managed AnyCPU plus dependency-provided native assets | Not executed locally |
 | Linux x64/ARM/ARM64 | Desktop code and native assets, SDL backend dependent | CI configured; not observed executing here |
 | macOS x64/ARM64 | Desktop code and native assets | CI configured; not observed executing here |
-| iOS / Android | Shared primitives/backend code; some dependency native assets | Native lifecycle hosts and runnable app projects are not implemented |
+| Android (arm64, x64) | SDLActivity host, OpenGL ES, touch, Back key, lifecycle, safe areas; sample app | CI builds the APK and checks its native libraries; not yet run on a device or emulator |
+| iOS (device, simulator) | SDL_RunApp host, OpenGL ES, touch, lifecycle, safe areas; sample app | CI builds the simulator app and checks it embeds SDL3.framework; not yet run on a device or simulator |
 
 AnyCPU does not imply support for every possible CPU/OS combination. Available native assets, .NET runtimes, and SDL backends bound deployment coverage. [SDL binding package platform matrix](https://github.com/ppy/SDL3-CS/blob/master/README_nuget.md) describes its binaries; it is not proof that this framework has passed runtime tests on each target.
 
@@ -45,7 +46,7 @@ dotnet publish samples/Swealium.Sample -c Release -r win-x64 --self-contained fa
 
 Substitute a supported RID and deployment model. A successful cross-publish is not a runtime smoke test. Verify native files and fonts on the actual target machine. Trimming and NativeAOT have not been established as supported release configurations; test them before relying on them.
 
-Mobile deployment requires platform workloads, signing/build tools, lifecycle integration, native library/framework linking, and appropriate app manifests. The desktop Run method explicitly rejects Android and iOS. Native-handle mappings for UIKit/Android do not change that limitation.
+Mobile apps need the Android or iOS workload, the platform SDKs, signing for devices, and an app manifest or Info.plist. The [mobile guide](mobile.md) covers the entry points, lifecycle, safe areas and current limitations; the samples under `samples/Swealium.Android` and `samples/Swealium.iOS` are ready-made starting points.
 
 ## Package the library
 

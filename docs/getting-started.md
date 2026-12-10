@@ -23,7 +23,7 @@ On Debian/Ubuntu desktops with no fonts/fontconfig installed, install the OS tex
 sudo apt-get install libfontconfig1 fonts-dejavu-core
 ```
 
-A desktop graphical session and working platform graphics/windowing libraries are still OS requirements. Headless servers use the documented dummy/software test mode. Windows/macOS use their platform fonts. Mobile native hosts, NativeAOT and trimming are not supplied/supported release configurations in 0.1.0.
+A desktop graphical session and working platform graphics/windowing libraries are still OS requirements. Headless servers use the documented dummy/software test mode. Windows/macOS use their platform fonts. Android and iOS apps are supported in preview through the [mobile guide](mobile.md). NativeAOT and trimming are not supported release configurations.
 
 For source development instead, replace the package command with `dotnet add MyApp reference /path/to/Swealium/src/Swealium/Swealium.csproj`.
 

@@ -49,7 +49,7 @@ Drawing contexts are invalidated after callbacks, including when drawing throws.
 
 ## External native hosts
 
-The public window constructor can be used by an external host that has already initialized SDL video. Such a host must pump events, render/close windows, own shutdown, and supply its own UI synchronization context. The current public API does not provide a complete mobile host/event-pump adapter; use the managed Run path for supported desktop applications. Mobile native hosts remain future work.
+The public window constructor can be used by an external host that has already initialized SDL video. Such a host must pump events, render/close windows, own shutdown, and supply its own UI synchronization context. Prefer the managed Run path: on desktop it owns the loop directly, on iOS it enters UIKit through SDL_RunApp, and on Android it runs inside an SDLActivity's Main. See [mobile](mobile.md).
 
 
 See [rendering settings](rendering.md) for backend policy and anti-aliasing.

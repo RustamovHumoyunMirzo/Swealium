@@ -248,6 +248,7 @@ public partial class SwealiumWindow
                 break;
             case 0x213: OnDisplayChanged(unchecked((uint)e.Data1)); break;
             case 0x214: UpdateViewport(); OnDisplayScaleChanged(DisplayScale); break;
+            case 0x215: UpdateViewport(); OnSafeAreaChanged(); break;
             case 0x217: SetObservedState(WindowState.Fullscreen); break;
             case 0x218: SetObservedState(WindowState.Normal); break;
         }
