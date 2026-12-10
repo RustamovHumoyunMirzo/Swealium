@@ -142,7 +142,13 @@ return result.Failed == 0 ? 0 : 1;
 void Run(string name, Action test)
 {
     try { test(); result.Passed++; Console.WriteLine($"PASS {name}"); }
-    catch (Exception error) { result.Failed++; Console.Error.WriteLine($"FAIL {name}: {error}"); }
+    catch (Exception error)
+    {
+        result.Failed++; Console.Error.WriteLine($"FAIL {name}: {error}");
+        // Workflow annotations are readable on the run page without signing in to view logs.
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+            Console.WriteLine($"::error title=Test failed ({Environment.OSVersion.Platform})::{name}: {error.GetType().Name}: {error.Message.Replace('\r', ' ').Replace('\n', ' ')}");
+    }
 }
 static void Check(bool condition, string message = "Assertion failed")
 {

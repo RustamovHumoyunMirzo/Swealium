@@ -62,7 +62,7 @@ Other flags: `--scroll-demo`, `--media-demo`, `--gradient-demo`, `--selection-de
 
 ## Documentation
 
-The [documentation index](docs/README.md) is the place to start. It is organised as task guides (how do I lay out a form, handle a drag, load a font?) backed by contract pages that state defaults, edge cases, and exceptions precisely. The [complete API reference](docs/api/reference.md) is generated from the compiled assembly, and CI fails if it drifts.
+The [documentation index](docs/README.md) is the place to start. It is organised as task guides (how do I lay out a form, handle a drag, load a font?) backed by contract pages that state defaults, edge cases, and exceptions precisely. The [complete API reference](docs/api/reference.md) is generated from the compiled assembly, and CI fails if it drifts. Release notes for every version are in the [changelog](CHANGELOG.md).
 
 ## Platform status
 

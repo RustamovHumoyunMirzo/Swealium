@@ -1,0 +1,75 @@
+# Changelog
+
+All notable changes to Swealium are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). While the version is below 1.0, minor releases may include breaking API changes; they are listed under **Changed** or **Removed**.
+
+## [0.5.0] - Unreleased
+
+### Added
+
+- **ToggleSwitch** widget: an animated on/off switch with a draggable thumb, Space/Enter activation, optional "On"/"Off" state text and caption on either side. Track and thumb sizes, shapes and every color are customizable; the animation's duration and easing can be changed, or it can be turned off with `IsAnimated = false`. It reports the new `AccessibilityRole.Switch`.
+- **CheckBox** widget with two- or three-state behavior (indeterminate "select all" pattern) and **RadioButton** widget with parent or named groups, arrow-key navigation and a single Tab stop per group. New accessibility roles `CheckBox` and `RadioButton` and states `Checked` and `Mixed`.
+- **TextBox input types** through `InputType`: `TextString`, `EmailString`, `PasswordString`, `Number`, `NumberSigned`, `NumberDecimal`, `NumberPassword`, `Phone`, `Date`, `Time`, `DateTime` and `TextUri`. They select the matching on-screen keyboard on Android and iOS, filter typed and pasted characters, and mask passwords. Password fields also disable copy and cut, and hide their value from accessibility snapshots (new `AccessibilityState.Protected`). `IsPasswordRevealed` and `PasswordChar` control masking.
+- **On-screen keyboard (IME) options** on TextBox: `Capitalization`, `AutoCorrect`, `ShowSuggestions` and `MaxLength`, sent to the platform keyboard when a field gains focus and re-sent when they change.
+- **Number spinner** (`TextBox.NumericUpDown`) for `Number`, `NumberSigned` and `NumberDecimal` fields:
+  - Spin buttons that repeat while held; Up/Down and PageUp/PageDown also step.
+  - `Minimum`, `Maximum`, `Increment`, `LargeIncrement`, `DecimalPlaces` and wrapping.
+  - Clamping on Enter or focus loss.
+  - Stacked or side-by-side button layouts, with full color customization.
+  - Can be turned off with `IsEnabled = false`.
+
+  `TextBox.Value`, `StepUp()` and `StepDown()` work with the number directly.
+- **Caret and selection styling**:
+  - Caret: `CaretColor`, `CaretWidth`, `CaretStyle` (bar, block, underline), `CaretBlinkInterval` (zero for a steady caret) and `IsCaretVisible`.
+  - Selection: `SelectedTextColor` and `InactiveSelectionColor`.
+- **Drag and drop**:
+  - Widgets opt in with `AllowDrop` and receive Enter/Over/Leave/Drop through `DragInput`.
+  - In-app drags start with `Widget.TryBeginDrag` or `InputManager.BeginDrag`, carry any .NET object and negotiate Copy/Move/Link effects, with matching cursors. Escape cancels.
+  - Files and text dragged from other applications arrive through the same events.
+- **Android and iOS support (preview)**:
+  - `SwealiumApplication.Run` hosts inside an `SDLActivity` on Android and through `SDL_RunApp` on iOS.
+  - Lifecycle events (`LifecycleChanged`, `IsInBackground`); rendering pauses in the background.
+  - Safe-area insets (`SafeArea`, `SafeAreaInsets`, `SafeAreaChanged`), on-screen keyboard state, orientation locking (`WindowOptions.Orientations`), and the Android Back button as `Key.Back` with `OnBackRequested`.
+  - Android and iOS sample apps, built in CI.
+- Samples: `--toggle-demo`, `--input-demo` and `--mobile-demo`, each smoke-tested in CI.
+- Guides for [drag and drop](docs/drag-and-drop.md), [Android and iOS](docs/mobile.md) and the [ToggleSwitch](docs/widgets/toggle-switch.md), [CheckBox](docs/widgets/check-box.md) and [RadioButton](docs/widgets/radio-button.md) widgets; the [TextBox](docs/widgets/text-box.md) page covers input types, keyboards, the spinner and caret styling.
+- README platform and graphics-backend support tables.
+
+### Changed
+
+- Layout, alignment and other enum-typed setters now reject undefined values with `ArgumentOutOfRangeException`.
+- Button press handling is shared with the new toggle widgets, so the pressed appearance behaves the same across all of them.
+- Continuous integration:
+  - macOS runs on `macos-15-intel`, because the `macos-latest` pool could wait indefinitely.
+  - Actions run on Node 24.
+  - Superseded runs are cancelled.
+  - Android and iOS sample apps are built and their native libraries checked.
+  - The iOS job picks the .NET iOS workload that matches an installed Xcode.
+  - Test failures appear as run annotations.
+- The README was rewritten with a feature tour and platform status.
+
+### Fixed
+
+- Tab focus navigation no longer gets stuck on disabled or otherwise non-interactable widgets.
+- Numbers rounded to a fixed number of decimals now round the way they are written (1.005 → 1.01).
+
+## [0.1.0] - 2026-11-16
+
+First public release on NuGet.
+
+### Added
+
+- Retained-mode widget tree on SDL3 and SkiaSharp for .NET 10, with GPU (OpenGL) rendering and automatic CPU fallback, multiple and owned windows, modal dialogs, native message boxes and native handle interop.
+- Layout: vertical, horizontal, overlay and absolute containers, `Grid` with fixed, content and fractional tracks and spans, `WrapContainer`, weights, min/max constraints, margins, padding and rounded corners.
+- Widgets: `Button`, `Text` (shaped, bidirectional, HTML subset, selectable), `TextBox` (editing, undo, clipboard, IME composition and candidates), `List`, `ScrollContainer` with styled scrollbars and overscroll policies, `Image`, `VectorGraphics` (SVG) and the immediate-mode `DrawingCanvas`.
+- Input: separate mouse, touch and pen pointers with capture and hover, keyboard focus and Tab navigation, routed and bubbling events, system and custom cursors.
+- Drawing: gradients anywhere a color is accepted, styled strokes, transforms, outlines, opacity, drop shadows, backdrop and layer blur, ripples and extensible widget effects.
+- Text: font loading with OpenType features and variable axes, fallback, and shared selection across text widgets.
+- `AnimatorContext` animations with easing, and an accessibility snapshot and action layer for platform bridges.
+- NuGet package with symbols and Source Link, published through NuGet Trusted Publishing.
+
+### Fixed
+
+- Native font-data ownership and cross-platform loading of font collection faces.
+
+[0.5.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/RustamovHumoyunMirzo/Swealium/releases/tag/v0.1.0

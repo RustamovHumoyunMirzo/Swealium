@@ -24,7 +24,7 @@ The new-package scope is needed for the first publication; future versions also 
 
 ## Publish a version
 
-1. Set the csproj Version, update version-specific install/docs examples, and commit to main.
+1. Set the csproj Version, update version-specific install/docs examples, move the [changelog](../CHANGELOG.md)'s entries from "Unreleased" to the new version with today's date, and commit to main.
 2. Wait for the ordinary build workflow to pass.
 3. Publish a GitHub release with the matching tag, such as **v0.5.0**. Plain **0.5.0** is also accepted. The tagged commit must belong to main's history.
 4. The `Publish NuGet release` workflow validates the tag/version and requires a successful full build workflow for that exact commit. It reuses an existing successful push build, or runs the reusable three-platform build, integration tests, documentation checks, sample smokes and NuGet-only consumer test when none exists.
