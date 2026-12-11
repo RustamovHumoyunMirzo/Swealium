@@ -126,6 +126,10 @@ Run("range slider: two thumbs, gap, keyboard, fill and accessibility",Swealium.T
 Run("tree view expansion, lazy loading, selection, keyboard and scrolling",Swealium.Tests.DataViewTests.TreeViewBehavior);
 Run("data grid sorting, resizing, selection, editing and scrolling",Swealium.Tests.DataViewTests.DataGridBehavior);
 Run("range slider, tree view and data grid accessibility",Swealium.Tests.DataViewTests.Accessibility);
+Run("tab control selection, content, keyboard, closing, adding, overflow, reordering and placement",Swealium.Tests.TabTests.TabControlBehavior);
+Run("tab control indicator, animation, pill and card rendering",Swealium.Tests.TabTests.TabControlRendering);
+Run("built-in scrollbars in tree view, data grid and combo box lists",Swealium.Tests.TabTests.SharedScrollBars);
+Run("tab control accessibility",Swealium.Tests.TabTests.Accessibility);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

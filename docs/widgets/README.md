@@ -24,6 +24,7 @@ Every exported widget is documented here, including the abstract base. Each page
 | [ColorChannelSlider](color-channel-slider.md) | Widget | One-channel color slider (hue, saturation, value, alpha, red, green or blue) with a gradient track |
 | [TreeView](tree-view.md) | Widget | Hierarchical parent-child navigation with expand/collapse, lazy loading, multiple selection and type-ahead |
 | [DataGrid](data-grid.md) | Container | Multi-column tabular data with sorting, column resizing, row selection and in-place cell editing |
+| [TabControl](tab-control.md) | Container | Tabbed pages on any side: underline, card or pill headers; closable, reorderable and addable tabs; overflow scrolling |
 | [Text](text.md) | Widget | Shaped paragraphs, bidi, wrapping, styled HTML text |
 | [TextBox](text-box.md) | Widget | Plain-text editing, selection, clipboard, history, preedit and candidates; input types, password masking, mobile keyboard options and a number spinner |
 | [DrawingCanvas](drawing-canvas.md) | Widget | Immediate-mode drawing callbacks, reusable large batches and automatic dense-plot detail |

@@ -170,16 +170,8 @@ public class ScrollContainer : Container
         float maximum=vertical?MaximumOffset.Y:MaximumOffset.X,value=vertical?offset.Y:offset.X;
         float page=vertical?viewport.Height:viewport.Width,total=vertical?extent.Height:extent.Width;
         if (!shown) return new(axis,false,default,default,value,maximum,page,total,false,drags.Values.Any(d=>d.Axis==axis));
-        float thickness=Math.Min(style.Thickness,vertical?area.Width:area.Height);
-        Rect track=vertical?new(area.X+area.Width-thickness,area.Y,thickness,Math.Max(0,area.Height-(horizontalShown?Math.Min(HorizontalScrollBarStyle.Thickness,area.Height):0))):
-            new(area.X,area.Y+area.Height-thickness,Math.Max(0,area.Width-(verticalShown?Math.Min(VerticalScrollBarStyle.Thickness,area.Width):0)),thickness);
-        float inset=Math.Min(style.Inset,Math.Min(track.Width,track.Height)/2);
-        track=new(track.X+inset,track.Y+inset,Math.Max(0,track.Width-inset*2),Math.Max(0,track.Height-inset*2));
-        float length=vertical?track.Height:track.Width;
-        float thumbLength=Math.Clamp(total<=0?length:length*(page/total),Math.Min(length,style.MinimumThumbLength),length);
-        float position=maximum<=0?0:(length-thumbLength)*(value/maximum);
-        Rect thumb=vertical?new(track.X,track.Y+position,track.Width,thumbLength):new(track.X+position,track.Y,thumbLength,track.Height);
-        return new(axis,true,track,thumb,value,maximum,page,total,track.Contains(pointer),drags.Values.Any(d=>d.Axis==axis));
+        return ScrollBarController.Compute(axis,area,style,true,vertical?horizontalShown:verticalShown,
+            vertical?HorizontalScrollBarStyle.Thickness:VerticalScrollBarStyle.Thickness,value,maximum,page,total,pointer,drags.Values.Any(d=>d.Axis==axis));
     }
     private ScrollAxis? BarAt(Point point)
     {
@@ -196,9 +188,7 @@ public class ScrollContainer : Container
     /// <summary>Override all scrollbar drawing while retaining built-in hit geometry and input behavior.</summary>
     protected virtual void DrawScrollBar(DrawingContext context,ScrollBarInfo bar)
     {
-        var style=bar.Axis==ScrollAxis.Vertical?VerticalScrollBarStyle:HorizontalScrollBarStyle;
-        context.FillRectangle(bar.Track,style.TrackColor,style.TrackRadii);
-        context.FillRectangle(bar.Thumb,bar.IsDragging?style.PressedThumbColor:bar.IsHovered?style.HoverThumbColor:style.ThumbColor,style.ThumbRadii);
+        ScrollBarController.DrawDefault(context,bar,bar.Axis==ScrollAxis.Vertical?VerticalScrollBarStyle:HorizontalScrollBarStyle);
     }
     protected override void OnPointerInput(PointerEvent e)
     {

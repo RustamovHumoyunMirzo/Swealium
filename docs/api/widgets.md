@@ -302,6 +302,7 @@ Concrete subclassable Widget: single selection from a drop-down list. Guide: [Co
 | ItemText / IsItemEnabled | Non-null formatter / optional filter. A filter that disables the selected item clears the selection |
 | IsDropDownOpen | Opening is ignored when disabled, empty or not in an input tree |
 | ItemHeight / MaxDropDownHeight / ChevronSize | Finite, > 0. BorderThickness ≥ 0. DisabledOpacity 0–1 |
+| DropDownScrollBarStyle / DropDownScrollBarVisibility / OverlayDropDownScrollBar / DrawScrollBar | The built-in ScrollContainer scrollbar for the list; null styles throw ArgumentNullException, undefined visibility values throw |
 | DrawItem(context, item, index, bounds, state) / MeasureItem(item, index) | Protected virtual item rendering and sizing; ComboBoxItemState flags Highlighted, Selected, Disabled, InField |
 | SelectionChanged / DropDownOpened / DropDownClosed | UI-thread events with matching protected virtual hooks |
 
@@ -347,6 +348,7 @@ Concrete subclassable Widget: hierarchical navigation. Guide: [TreeView widget p
 | SelectedNode / FocusedNode | Nodes from another tree throw ArgumentException. Removed nodes leave the selection (raising SelectionChanged) |
 | SelectionMode | TreeViewSelectionMode None, Single, Multiple; undefined values throw. Narrowing it trims the selection |
 | NodeText | Non-null |
+| VerticalScrollBarStyle / VerticalScrollBarVisibility / OverlayScrollBars / VerticalScrollBar / DrawScrollBar | The built-in ScrollContainer scrollbar; null styles throw ArgumentNullException |
 | RowHeight / ChevronSize | Finite, > 0. Indent ≥ 0. DisabledOpacity 0–1. ScrollOffset finite (clamped) |
 | DrawNode(context, node, bounds, state) | Protected virtual row content; TreeViewNodeState flags Hovered, Selected, Focused, Disabled, Expanded |
 | SelectionChanged / Expanding / Collapsed / ItemInvoked | UI-thread events; OnSelectionChanged runs before SelectionChanged |
@@ -366,11 +368,29 @@ Concrete subclassable Container: multi-column tabular data. Guide: [DataGrid wid
 | SelectedItem / SetCurrentCell / ScrollIntoView | Items or columns not in the grid throw ArgumentException |
 | SelectionMode | DataGridSelectionMode None, Single, Extended; undefined values throw |
 | BeginEdit / CommitEdit / CancelEdit | BeginEdit returns false without an editable current cell. CommitEdit returns false and keeps editing when CellEditEnding cancels or SetValue returns false |
+| Horizontal/VerticalScrollBarStyle, …Visibility, OverlayScrollBars, Horizontal/VerticalScrollBar, DrawScrollBar | The built-in ScrollContainer scrollbars around the cell area; null styles throw ArgumentNullException |
 | RowHeight / HeaderHeight | Finite, > 0. DisabledOpacity 0–1. Offsets finite (clamped) |
 | DrawCell / DrawHeader | Protected virtual; DataGridCellState flags RowSelected, RowHovered, Current, ReadOnly, Alternate |
 | SelectionChanged / Sorted / CellEditEnding / CellEditEnded | UI-thread events |
 
 Accessibility role Table; the value is "Header: text" for the current cell.
+
+## TabControl
+
+Concrete subclassable Container: tabbed pages. Guide: [TabControl widget page](../widgets/tab-control.md).
+
+| Member | Contract |
+| --- | --- |
+| Items | TabItemCollection: null throws ArgumentNullException; a tab already in a control throws InvalidOperationException before insertion |
+| SelectedIndex / SelectedItem | −1 to Items.Count − 1 (other values throw ArgumentOutOfRangeException); a tab not in Items throws ArgumentException. Assigning a disabled tab is ignored |
+| TabItem.Header / Content | Header non-null. Content is hosted only while selected; it must not have another parent |
+| TabStripPlacement / HeaderStyle / TabWidthMode / CloseButtonVisibility | Undefined enum values throw ArgumentOutOfRangeException |
+| TabHeight / MaxTabWidth / IndicatorThickness / CloseButtonSize | Finite, > 0. TabPadding, TabSpacing, MinTabWidth ≥ 0. DisabledOpacity 0–1. AnimationDuration ≥ 0 |
+| RequestClose(item) | ArgumentException for tabs not in Items; raises TabCloseRequested, then removes the tab and raises TabClosed unless cancelled |
+| DrawTab(context, item, bounds, state) | Protected virtual header content; TabItemState flags Selected, Hovered, Pressed, Disabled, Focused |
+| SelectionChanged / TabCloseRequested / TabClosed / AddTabButtonClick / TabReordered | UI-thread events; OnSelectionChanged runs before SelectionChanged |
+
+Accessibility role TabList; the value is the selected header; SetValue selects by header.
 
 ## Popup
 

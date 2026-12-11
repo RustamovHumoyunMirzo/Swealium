@@ -282,6 +282,11 @@ if(args.Contains("--mobile-demo"))
     });
     return;
 }
+if(args.Contains("--tab-demo"))
+{
+    TabDemo.Run(smokeTest);
+    return;
+}
 if(args.Contains("--data-demo"))
 {
     DataViewDemo.Run(smokeTest);

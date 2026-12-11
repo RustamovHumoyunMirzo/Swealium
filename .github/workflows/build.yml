@@ -125,6 +125,11 @@ jobs:
         env:
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+      - name: Render tab controls
+        run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --tab-demo --smoke-test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          SDL_RENDER_DRIVER: software
       - name: Render surfaces, render textures and pixel buffers
         run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --render-surface-demo --smoke-test
         env:

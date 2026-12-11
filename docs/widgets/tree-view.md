@@ -53,14 +53,16 @@ tree.Expanding += node =>
 | Background / ItemHoverBackground | White / RGB(236,240,248) |
 | SelectedBackground / InactiveSelectedBackground / SelectedForeground | RGB(222,231,248) / RGB(232,235,241) while unfocused (null keeps SelectedBackground) / null |
 | SelectionIndicatorColor | RGB(52,89,160) accent bar on selected rows; Transparent hides it |
-| FocusedRowBorderColor / ChevronColor / ScrollBarColor | RGBA(60,110,220,150) / RGB(90,96,110) / RGBA(150,156,168,160) |
+| FocusedRowBorderColor / ChevronColor | RGBA(60,110,220,150) / RGB(90,96,110) |
+| VerticalScrollBarStyle / VerticalScrollBarVisibility / OverlayScrollBars | The built-in scrollbar: the same `ScrollBarStyle` record, defaults and behavior as [ScrollContainer](scroll-container.md#style-both-axes-independently) / `Auto` / false (a gutter is reserved) |
+| VerticalScrollBar | Read-only `ScrollBarInfo` geometry and state |
 | DisabledOpacity / ScrollOffset | 0.45 / vertical scroll in units, clamped |
 
-Methods: `ExpandAll()`, `CollapseAll()`, `ScrollIntoView(node)`. Events: `SelectionChanged`, `Expanding`, `Collapsed`, `ItemInvoked`. Override `OnSelectionChanged()`, or `DrawNode(context, node, bounds, state)` for icons, badges or second lines. `state` is a `TreeViewNodeState` (Hovered, Selected, Focused, Disabled, Expanded).
+Methods: `ExpandAll()`, `CollapseAll()`, `ScrollIntoView(node)`. Events: `SelectionChanged`, `Expanding`, `Collapsed`, `ItemInvoked`. Override `DrawScrollBar(context, bar)` to draw the scrollbar yourself, `OnSelectionChanged()`, or `DrawNode(context, node, bounds, state)` for icons, badges or second lines. `state` is a `TreeViewNodeState` (Hovered, Selected, Focused, Disabled, Expanded).
 
 ## Interaction
 
-A click selects a row and raises `ItemInvoked`. A click on the chevron only toggles, and a double-click toggles. Up/Down move, Right expands or enters the first child, Left collapses or goes to the parent, and Home/End/Page Up/Page Down jump. Enter toggles and invokes, Space selects (Ctrl+Space toggles in Multiple mode), and typing letters jumps to the next matching row. The wheel, a touch drag or the thin scrollbar scroll long trees.
+A click selects a row and raises `ItemInvoked`. A click on the chevron only toggles, and a double-click toggles. Up/Down move, Right expands or enters the first child, Left collapses or goes to the parent, and Home/End/Page Up/Page Down jump. Enter toggles and invokes, Space selects (Ctrl+Space toggles in Multiple mode), and typing letters jumps to the next matching row. The wheel, a touch drag or the scrollbar (drag the thumb, press the track to page) scroll long trees.
 
 ## Accessibility
 

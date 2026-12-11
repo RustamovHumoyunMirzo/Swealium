@@ -89,6 +89,8 @@ Inset clamps to half the track's smaller dimension; extreme styles can produce z
 
 ScrollBarInfo is an immutable readonly record with Axis (ScrollAxis.Horizontal/Vertical), IsVisible, local Track/Thumb rectangles, Offset, MaximumOffset, ViewportLength, ExtentLength, IsHovered, and IsDragging. Invisible bars have empty rectangles. Shapes drawn by custom code do not change the standard rectangular hit geometry.
 
+The same built-in scrollbar, `ScrollBarStyle` and `DrawScrollBar` override are used by widgets that scroll their own content: [ComboBox](combo-box.md) lists (`DropDownScrollBarStyle`), [TreeView](tree-view.md) and [DataGrid](data-grid.md). Styling them works exactly as shown here.
+
 ## Fully custom drawing
 
 ```csharp

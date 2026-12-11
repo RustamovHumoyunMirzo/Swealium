@@ -54,9 +54,12 @@ A column belongs to one grid at a time; `Columns` rejects a column that is alrea
 | CurrentCellBorderColor / BorderColor | RGB(60,110,220) / RGB(200,205,214) |
 | EditorBorderColor / InvalidEditBorderColor | RGB(60,110,220) / RGB(205,50,50) for rejected text |
 | EmptyText / EmptyTextColor | "No items" / RGB(130,136,148) |
+| HorizontalScrollBarStyle / VerticalScrollBarStyle | The built-in scrollbars: the same `ScrollBarStyle` records, defaults and behavior as [ScrollContainer](scroll-container.md#style-both-axes-independently) |
+| HorizontalScrollBarVisibility / VerticalScrollBarVisibility / OverlayScrollBars | `Auto` / `Auto` / false: gutters are reserved below and beside the cells |
+| HorizontalScrollBar / VerticalScrollBar | Read-only `ScrollBarInfo` geometry and state |
 | HorizontalOffset / VerticalOffset / DisabledOpacity | Scroll offsets in units, clamped / 0.45 |
 
-Methods: `Sort(column, direction)`, `SetCurrentCell(item, column)`, `BeginEdit()`, `CommitEdit()`, `CancelEdit()`, `SelectAll()`, `CopySelection()`, `ScrollIntoView(item, column?)`, `AutoSizeColumn(column)`, `GetCellBounds(item, column)` and `GetHeaderBounds(column)`. Events: `SelectionChanged`, `Sorted`, `CellEditEnding` (set `Cancel` and optionally `Error` to keep the editor open) and `CellEditEnded`. Override `DrawCell(context, item, column, bounds, state)` for icons, colors or progress bars, `DrawHeader(context, column, bounds)` for custom captions, or `OnSelectionChanged()`.
+Methods: `Sort(column, direction)`, `SetCurrentCell(item, column)`, `BeginEdit()`, `CommitEdit()`, `CancelEdit()`, `SelectAll()`, `CopySelection()`, `ScrollIntoView(item, column?)`, `AutoSizeColumn(column)`, `GetCellBounds(item, column)` and `GetHeaderBounds(column)`. Events: `SelectionChanged`, `Sorted`, `CellEditEnding` (set `Cancel` and optionally `Error` to keep the editor open) and `CellEditEnded`. Override `DrawScrollBar(context, bar)` for custom scrollbars, `DrawCell(context, item, column, bounds, state)` for icons, colors or progress bars, `DrawHeader(context, column, bounds)` for custom captions, or `OnSelectionChanged()`.
 
 ```csharp
 grid.CellEditEnding += e =>

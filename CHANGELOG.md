@@ -44,13 +44,19 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Single or extended row selection, a keyboard-driven current cell, and Ctrl+C copying as tab-separated text.
   - In-place editing with F2 or a double-click. Enter, Tab and Escape commit or cancel. Validation goes through the column's `SetValue` and the `CellEditEnding` event, and rejected text keeps the editor open with a red border.
   - Fixed header, two-way scrolling, gridlines, alternating rows, and `DrawCell`/`DrawHeader` overrides.
+- **TabControl**: tabbed pages with the strip on any side and underline, card or pill headers.
+  - Optional close buttons (cancellable `TabCloseRequested`, middle click, Delete), drag reordering and a "+" button.
+  - Overflow scrolling with arrow buttons and the wheel, and an animated selection indicator that can be turned off.
+  - Keyboard: arrows, Home/End, Ctrl+Tab and Ctrl+Page Up/Down. Unselected pages keep their state while hidden.
+  - Every size and color is customizable, with a `DrawTab` override.
+- **One scrollbar everywhere**: ComboBox lists, TreeView and DataGrid use the built-in `ScrollContainer` scrollbar, with the same `ScrollBarStyle`, visibility and overlay options, `DrawScrollBar` override, thumb dragging and track paging.
 - **Popup**: a floating layer next to an anchor widget, drawn above the window and hit-tested first.
   - Placement flips to the side with more room, and the popup stays inside the window.
   - Light dismiss on an outside press, Escape or focus loss. A press on the anchor only closes it.
   - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
-- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree` and `Table` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
-- `--picker-demo` and `--data-demo` samples, smoke-tested in CI.
+- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table` and `TabList` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
+- `--picker-demo`, `--data-demo` and `--tab-demo` samples, smoke-tested in CI.
 
 ## [0.5.0] - 2026-12-10
 

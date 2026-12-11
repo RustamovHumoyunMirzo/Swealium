@@ -137,7 +137,15 @@ public class ComboBox : Widget
     /// <summary>Accent bar drawn at the start of the selected item. Transparent hides it.</summary>
     public Color SelectionIndicatorColor { get; set; } = new(52, 89, 160);
     public Color? SelectedItemForeground { get; set; }
-    public Color ScrollBarColor { get; set; } = new(150, 156, 168, 160);
+    private readonly ScrollBarController dropDownBars = new(ScrollDirection.Vertical);
+    /// <summary>The drop-down list's scrollbar: the same built-in scrollbar and style type as <see cref="ScrollContainer"/>.</summary>
+    public ScrollBarStyle DropDownScrollBarStyle { get => dropDownBars.VerticalStyle; set => dropDownBars.VerticalStyle = value; }
+    /// <summary>Auto (default) shows the list's scrollbar only when the items overflow.</summary>
+    public ScrollBarVisibility DropDownScrollBarVisibility { get => dropDownBars.VerticalVisibility; set => dropDownBars.VerticalVisibility = value; }
+    /// <summary>Draw the list's scrollbar over the items instead of reserving a gutter. Default false.</summary>
+    public bool OverlayDropDownScrollBar { get => dropDownBars.Overlay; set => dropDownBars.Overlay = value; }
+    /// <summary>Override to draw the drop-down list's scrollbar yourself; built-in geometry and input are kept.</summary>
+    protected virtual void DrawScrollBar(DrawingContext context, ScrollBarInfo bar) => ScrollBarController.DrawDefault(context, bar, dropDownBars.StyleOf(bar.Axis));
     public float DisabledOpacity { get => disabledOpacity; set { if (!float.IsFinite(value) || value < 0 || value > 1) throw new ArgumentOutOfRangeException(nameof(value)); disabledOpacity = value; } }
     public bool IsPressed => press.IsPressed;
 
@@ -396,7 +404,7 @@ public class ComboBox : Widget
             float width = 0;
             for (int i = 0; i < owner.Items.Count; i++) width = Math.Max(width, owner.MeasureItem(owner.Items[i], i).Width);
             float height = Math.Min(ContentHeight, Math.Max(owner.itemHeight, owner.maxDropDownHeight - Padding.Vertical));
-            return new(width + 24, height);
+            return new(width + 24 + owner.dropDownBars.Gutters(new(float.PositiveInfinity, height), new(width + 24, ContentHeight)).Width, height);
         }
         internal void ScrollIntoView(int index, bool center)
         {
@@ -410,9 +418,17 @@ public class ComboBox : Widget
             scroll = Math.Clamp(scroll, 0, Math.Max(0, ContentHeight - viewport));
         }
         internal void ResetScrollGesture() { gesturePointer = null; gestureScrolling = false; hoverIndex = -1; }
+        /// <summary>Lays out the shared scrollbar for the current size and scroll position; returns the item viewport.</summary>
+        private Rect SyncBars()
+        {
+            var bars = owner.dropDownBars;
+            Rect view = bars.Layout(ContentBounds, new(ContentBounds.Width, ContentHeight));
+            bars.Offset = new(0, scroll);
+            return view;
+        }
         private int IndexAt(Point local)
         {
-            Rect content = ContentBounds;
+            Rect content = SyncBars();
             if (!content.Contains(local)) return -1;
             int index = (int)Math.Floor((local.Y - content.Y + scroll) / owner.itemHeight);
             return index >= 0 && index < owner.Items.Count ? index : -1;
@@ -422,7 +438,7 @@ public class ComboBox : Widget
             scroll = Math.Clamp(scroll, 0, MaxScroll);
             Rect box = new(0, 0, ActualWidth, ActualHeight);
             ToggleVisuals.Indicator(context, box, Radii.Normalize(new(box.Width, box.Height)), owner.DropDownBorderColor, owner.DropDownBackground, 1);
-            Rect content = ContentBounds;
+            Rect content = SyncBars();
             using (context.PushClip(content))
             {
                 int first = Math.Max(0, (int)(scroll / owner.itemHeight)), last = Math.Min(owner.Items.Count - 1, (int)((scroll + content.Height) / owner.itemHeight));
@@ -444,16 +460,13 @@ public class ComboBox : Widget
                     owner.DrawItem(context, owner.Items[i], i, new(row.X + 12, row.Y, Math.Max(0, row.Width - 20), row.Height), state);
                 }
             }
-            if (MaxScroll > 0)
-            {
-                float track = content.Height, thumb = Math.Max(16, track * content.Height / ContentHeight);
-                float y = content.Y + (track - thumb) * (scroll / MaxScroll);
-                context.FillRectangle(new(content.X + content.Width - 3, y, 3, thumb), owner.ScrollBarColor, new CornerRadii(1.5f));
-            }
+            owner.dropDownBars.Draw(context, owner.DrawScrollBar);
         }
         protected override void OnPointerInput(PointerEvent e)
         {
             base.OnPointerInput(e);
+            SyncBars();
+            if (gesturePointer != e.PointerId && owner.dropDownBars.HandlePointer(e)) { scroll = owner.dropDownBars.Offset.Y; e.Handled = true; return; }
             switch (e.Kind)
             {
                 case PointerEventKind.Move:

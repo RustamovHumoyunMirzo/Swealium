@@ -32,7 +32,8 @@ fruit.SelectionChanged += () => Console.WriteLine(fruit.SelectedText);
 | DropDownBackground / DropDownBorderColor | White / RGB(200,205,214) |
 | ItemHoverBackground / SelectedItemBackground / SelectedItemForeground | RGB(236,240,248) / RGB(222,231,248) / null (the text color) |
 | SelectionIndicatorColor | RGB(52,89,160); accent bar beside the selected item. Transparent hides it |
-| ScrollBarColor / DisabledOpacity | RGBA(150,156,168,160) / 0.45 |
+| DropDownScrollBarStyle / DropDownScrollBarVisibility / OverlayDropDownScrollBar | The list's built-in scrollbar: the same `ScrollBarStyle` record, defaults and behavior as [ScrollContainer](scroll-container.md#style-both-axes-independently) / `Auto` / false (a gutter is reserved) |
+| DisabledOpacity | 0.45 |
 
 ## Interaction
 
@@ -56,6 +57,8 @@ class ColorCombo : ComboBox
 }
 var colors = new ColorCombo { ItemText = c => ((Color)c!).ToHex() };
 ```
+
+Override `DrawScrollBar(context, ScrollBarInfo)` to draw the list's scrollbar yourself; its geometry, dragging and paging stay built in.
 
 ## Accessibility
 

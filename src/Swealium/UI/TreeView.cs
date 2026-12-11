@@ -127,8 +127,9 @@ public class TreeView : Widget
     private Func<TreeViewNode, string> nodeText = n => n.Content?.ToString() ?? "";
     private float rowHeight = 30, indent = 20, chevronSize = 8, disabledOpacity = .45f;
     private float scroll;
-    private PointerId? gesturePointer, barPointer;
-    private float gestureStartY, gestureStartScroll, barGrab;
+    private PointerId? gesturePointer;
+    private float gestureStartY, gestureStartScroll;
+    private readonly ScrollBarController bars = new(ScrollDirection.Vertical);
     private bool gestureScrolling;
     private Point? hover;
     private string typeAhead = "";
@@ -214,7 +215,16 @@ public class TreeView : Widget
     public Color SelectionIndicatorColor { get; set; } = new(52, 89, 160);
     public Color FocusedRowBorderColor { get; set; } = new(60, 110, 220, 150);
     public Color ChevronColor { get; set; } = new(90, 96, 110);
-    public Color ScrollBarColor { get; set; } = new(150, 156, 168, 160);
+    /// <summary>The built-in scrollbar's style, the same type <see cref="ScrollContainer"/> uses.</summary>
+    public ScrollBarStyle VerticalScrollBarStyle { get => bars.VerticalStyle; set => bars.VerticalStyle = value; }
+    /// <summary>Auto (default) shows the scrollbar only when the rows overflow; Always or Hidden.</summary>
+    public ScrollBarVisibility VerticalScrollBarVisibility { get => bars.VerticalVisibility; set => bars.VerticalVisibility = value; }
+    /// <summary>Draw the scrollbar over the rows instead of reserving a gutter. Default false.</summary>
+    public bool OverlayScrollBars { get => bars.Overlay; set => bars.Overlay = value; }
+    /// <summary>Current scrollbar geometry and state in local coordinates.</summary>
+    public ScrollBarInfo VerticalScrollBar { get { _ = Viewport; return bars.Info(ScrollAxis.Vertical); } }
+    /// <summary>Override to draw the scrollbar yourself; the built-in geometry and input are kept.</summary>
+    protected virtual void DrawScrollBar(DrawingContext context, ScrollBarInfo bar) => ScrollBarController.DrawDefault(context, bar, bars.StyleOf(bar.Axis));
     public float DisabledOpacity { get => disabledOpacity; set { if (!float.IsFinite(value) || value < 0 || value > 1) throw new ArgumentOutOfRangeException(nameof(value)); disabledOpacity = value; } }
     /// <summary>Vertical scroll offset in units.</summary>
     public float ScrollOffset { get => scroll; set { if (!float.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value)); scroll = Math.Clamp(value, 0, MaxScroll); } }
@@ -275,7 +285,16 @@ public class TreeView : Widget
         rowsValid = true;
         void Add(TreeViewNode n) { rows.Add(n); if (n.IsExpanded) foreach (var c in n.Children) Add(c); }
     }
-    private Rect Viewport => ContentBounds;
+    private Rect Viewport
+    {
+        get
+        {
+            EnsureRows();
+            Rect v = bars.Layout(ContentBounds, new(ContentBounds.Width, rows.Count * rowHeight));
+            bars.Offset = new(0, scroll);
+            return v;
+        }
+    }
     private float ContentHeight { get { EnsureRows(); return rows.Count * rowHeight; } }
     private float MaxScroll => Math.Max(0, ContentHeight - Viewport.Height);
     private int IndexAt(Point p)
@@ -288,16 +307,6 @@ public class TreeView : Widget
     }
     private const float Inset = 6; // room for the selection indicator
     private Rect ChevronArea(TreeViewNode node, Rect row) { float x = row.X + Inset + node.Depth * indent; return new(x, row.Y, Math.Max(chevronSize + 12, 20), row.Height); }
-    private Rect ScrollBarThumb
-    {
-        get
-        {
-            Rect v = Viewport;
-            if (MaxScroll <= 0) return default;
-            float thumb = Math.Max(20, v.Height * v.Height / ContentHeight);
-            return new(v.X + v.Width - 6, v.Y + (v.Height - thumb) * (scroll / MaxScroll), 6, thumb);
-        }
-    }
     private void SelectOnly(TreeViewNode node)
     {
         if (selected.Count == 1 && ReferenceEquals(selected[0], node)) return;
@@ -310,7 +319,8 @@ public class TreeView : Widget
         EnsureRows();
         float width = 0;
         foreach (var n in rows.Take(500)) width = Math.Max(width, Inset + n.Depth * indent + 24 + TextMetrics.Measure(nodeText(n) is { Length: > 0 } t ? t : " ", style).Width);
-        return new(Math.Max(160, width + 8), Math.Min(Math.Max(rowHeight, rows.Count * rowHeight), rowHeight * 10));
+        float height = Math.Min(Math.Max(rowHeight, rows.Count * rowHeight), rowHeight * 10);
+        return new(Math.Max(160, width + 8) + bars.Gutters(new(float.PositiveInfinity, height), new(width, rows.Count * rowHeight)).Width, height);
     }
 
     public override void Draw(DrawingContext context)
@@ -321,7 +331,7 @@ public class TreeView : Widget
         context.FillRectangle(new(0, 0, ActualWidth, ActualHeight), enabled ? Background : Fade(Background), Radii);
         Rect v = Viewport;
         if (v.Width <= 0 || v.Height <= 0) return;
-        using var clip = context.PushClip(v);
+        var clip = context.PushClip(v);
         int first = Math.Max(0, (int)(scroll / rowHeight)), last = Math.Min(rows.Count - 1, (int)((scroll + v.Height) / rowHeight));
         for (int i = first; i <= last; i++)
         {
@@ -355,7 +365,9 @@ public class TreeView : Widget
             float textX = chevron.X + chevron.Width;
             DrawNode(context, node, new(textX, row.Y, Math.Max(0, row.X + row.Width - textX - 8), row.Height), state);
         }
-        if (MaxScroll > 0) context.FillRectangle(ScrollBarThumb with { X = ScrollBarThumb.X + 2, Width = 3 }, ScrollBarColor, new CornerRadii(1.5f));
+        clip.Dispose();
+        _ = Viewport;
+        bars.Draw(context, DrawScrollBar);
     }
     private void DrawGuides(DrawingContext context, TreeViewNode node, Rect row, int depth)
     {
@@ -411,16 +423,11 @@ public class TreeView : Widget
     protected override void OnPointerInput(PointerEvent e)
     {
         base.OnPointerInput(e);
+        _ = Viewport;
+        if (gesturePointer != e.PointerId && (e.Kind != PointerEventKind.Down || IsInteractable) && bars.HandlePointer(e)) { scroll = bars.Offset.Y; e.Handled = true; return; }
         switch (e.Kind)
         {
             case PointerEventKind.Move:
-                if (barPointer == e.PointerId)
-                {
-                    Rect v = Viewport, thumb = ScrollBarThumb;
-                    float travel = Math.Max(1, v.Height - thumb.Height);
-                    scroll = Math.Clamp((e.Position.Y - barGrab - v.Y) / travel * MaxScroll, 0, MaxScroll);
-                    e.Handled = true; return;
-                }
                 if (gesturePointer == e.PointerId)
                 {
                     float dy = e.Position.Y - gestureStartY;
@@ -431,17 +438,9 @@ public class TreeView : Widget
                 break;
             case PointerEventKind.Leave: hover = null; break;
             case PointerEventKind.Down when e.Button == PointerButton.Primary && IsInteractable:
-                if (MaxScroll > 0 && ScrollBarThumb is { Width: > 0 } bar && new Rect(bar.X - 4, Viewport.Y, bar.Width + 4, Viewport.Height).Contains(e.Position))
-                {
-                    barPointer = e.PointerId;
-                    barGrab = bar.Contains(e.Position) ? e.Position.Y - bar.Y : bar.Height / 2;
-                    if (!bar.Contains(e.Position)) { Rect v = Viewport; scroll = Math.Clamp((e.Position.Y - barGrab - v.Y) / Math.Max(1, v.Height - bar.Height) * MaxScroll, 0, MaxScroll); }
-                    e.Handled = true; return;
-                }
                 gesturePointer = e.PointerId; gestureStartY = e.Position.Y; gestureStartScroll = scroll; gestureScrolling = false;
                 e.Handled = true;
                 break;
-            case PointerEventKind.Up when barPointer == e.PointerId: barPointer = null; e.Handled = true; break;
             case PointerEventKind.Up when gesturePointer == e.PointerId:
             {
                 bool scrolled = gestureScrolling;
@@ -458,7 +457,7 @@ public class TreeView : Widget
                 else { if (ExpandOnItemClick) Toggle(node); Invoke(node); }
                 break;
             }
-            case PointerEventKind.Cancel when gesturePointer == e.PointerId || barPointer == e.PointerId: gesturePointer = barPointer = null; gestureScrolling = false; break;
+            case PointerEventKind.Cancel when gesturePointer == e.PointerId: gesturePointer = null; gestureScrolling = false; break;
             case PointerEventKind.Wheel when MaxScroll > 0:
                 scroll = Math.Clamp(scroll - e.WheelDelta.Y * rowHeight * 3, 0, MaxScroll); e.Handled = true; break;
         }

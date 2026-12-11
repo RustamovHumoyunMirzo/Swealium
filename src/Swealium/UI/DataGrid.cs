@@ -147,9 +147,10 @@ public class DataGrid : Container
     private object? editItem;
     private DataGridColumn? editColumn;
     // Pointer state.
-    private PointerId? resizePointer, headerPointer, gesturePointer, vBarPointer, hBarPointer;
+    private PointerId? resizePointer, headerPointer, gesturePointer;
+    private readonly ScrollBarController bars = new(ScrollDirection.Both);
     private DataGridColumn? resizeColumn, pressedHeader;
-    private float resizeStartX, resizeStartWidth, gestureStartX, gestureStartY, gestureScrollX, gestureScrollY, barGrab;
+    private float resizeStartX, resizeStartWidth, gestureStartX, gestureStartY, gestureScrollX, gestureScrollY;
     private bool gestureScrolling;
     private Point? hover;
     private long lastClickTime, lastEdgeClickTime;
@@ -330,7 +331,19 @@ public class DataGrid : Container
     public Color BorderColor { get; set; } = new(200, 205, 214);
     public Color EditorBorderColor { get; set; } = new(60, 110, 220);
     public Color InvalidEditBorderColor { get; set; } = new(205, 50, 50);
-    public Color ScrollBarColor { get; set; } = new(150, 156, 168, 170);
+    /// <summary>Styles of the built-in scrollbars, the same type <see cref="ScrollContainer"/> uses.</summary>
+    public ScrollBarStyle HorizontalScrollBarStyle { get => bars.HorizontalStyle; set => bars.HorizontalStyle = value; }
+    public ScrollBarStyle VerticalScrollBarStyle { get => bars.VerticalStyle; set => bars.VerticalStyle = value; }
+    /// <summary>Auto (default) shows a scrollbar only when the rows or columns overflow; Always or Hidden.</summary>
+    public ScrollBarVisibility HorizontalScrollBarVisibility { get => bars.HorizontalVisibility; set => bars.HorizontalVisibility = value; }
+    public ScrollBarVisibility VerticalScrollBarVisibility { get => bars.VerticalVisibility; set => bars.VerticalVisibility = value; }
+    /// <summary>Draw the scrollbars over the cells instead of reserving gutters. Default false.</summary>
+    public bool OverlayScrollBars { get => bars.Overlay; set => bars.Overlay = value; }
+    /// <summary>Current scrollbar geometry and state in local coordinates.</summary>
+    public ScrollBarInfo HorizontalScrollBar { get { _ = Body; return bars.Info(ScrollAxis.Horizontal); } }
+    public ScrollBarInfo VerticalScrollBar { get { _ = Body; return bars.Info(ScrollAxis.Vertical); } }
+    /// <summary>Override to draw the scrollbars yourself; the built-in geometry and input are kept.</summary>
+    protected virtual void DrawScrollBar(DrawingContext context, ScrollBarInfo bar) => ScrollBarController.DrawDefault(context, bar, bars.StyleOf(bar.Axis));
     /// <summary>Shown when there are no items. Empty shows nothing.</summary>
     public string EmptyText { get; set; } = "No items";
     public Color EmptyTextColor { get; set; } = new(130, 136, 148);
@@ -446,7 +459,18 @@ public class DataGrid : Container
     private float ColumnLeft(DataGridColumn column) { float x = 0; foreach (var c in VisibleColumns) { if (ReferenceEquals(c, column)) return x; x += c.Width; } return x; }
     private Rect Content => ContentBounds;
     private Rect Header => new(Content.X, Content.Y, Content.Width, headerHeight);
-    private Rect Body => new(Content.X, Content.Y + headerHeight, Content.Width, Math.Max(0, Content.Height - headerHeight));
+    private Rect BodyArea => new(Content.X, Content.Y + headerHeight, Content.Width, Math.Max(0, Content.Height - headerHeight));
+    /// <summary>The cell viewport: the area below the header minus the scrollbar gutters.</summary>
+    private Rect Body
+    {
+        get
+        {
+            EnsureView();
+            Rect v = bars.Layout(BodyArea, new(TotalWidth, view.Count * rowHeight));
+            bars.Offset = new(scrollX, scrollY);
+            return v;
+        }
+    }
     private float MaxScrollX => Math.Max(0, TotalWidth - Body.Width);
     private float MaxScrollY { get { EnsureView(); return Math.Max(0, view.Count * rowHeight - Body.Height); } }
     /// <summary>Local rectangle of a cell, or an empty rectangle when the item or column is not shown.</summary>
@@ -471,17 +495,6 @@ public class DataGrid : Container
         float right = Content.X - scrollX;
         foreach (var c in VisibleColumns) { right += c.Width; if (Math.Abs(p.X - right) <= 4 && c.CanResize) return c; }
         return null;
-    }
-    private (Rect V, Rect H) ScrollBars
-    {
-        get
-        {
-            Rect body = Body;
-            Rect v = default, h = default;
-            if (MaxScrollY > 0) { float t = Math.Max(20, body.Height * body.Height / (view.Count * rowHeight)); v = new(body.X + body.Width - 7, body.Y + (body.Height - t) * (scrollY / MaxScrollY), 7, t); }
-            if (MaxScrollX > 0) { float t = Math.Max(20, body.Width * body.Width / TotalWidth); h = new(body.X + (body.Width - t) * (scrollX / MaxScrollX), body.Y + body.Height - 7, t, 7); }
-            return (v, h);
-        }
     }
     internal override Rect? ChildrenClip => Body;
     private void PositionEditor()
@@ -549,9 +562,6 @@ public class DataGrid : Container
             }
             if (view.Count == 0 && EmptyText.Length > 0)
                 context.DrawText(EmptyText, body, style with { Foreground = EmptyTextColor }, new TextOptions { Wrapping = TextWrapping.None, Alignment = TextAlignment.Center, VerticalAlignment = TextVerticalAlignment.Center });
-            var (vBar, hBar) = ScrollBars;
-            if (vBar.Width > 0) context.FillRectangle(vBar with { X = vBar.X + 2, Width = 4 }, ScrollBarColor, new CornerRadii(2));
-            if (hBar.Width > 0) context.FillRectangle(hBar with { Y = hBar.Y + 2, Height = 4 }, ScrollBarColor, new CornerRadii(2));
         }
         // Header.
         using (context.PushClip(header))
@@ -575,6 +585,8 @@ public class DataGrid : Container
             }
             context.FillRectangle(new(header.X, header.Y + headerHeight - 1, header.Width, 1), HeaderSeparatorColor);
         }
+        _ = Body;
+        bars.Draw(context, DrawScrollBar);
         context.StrokeRectangle(new(.5f, .5f, box.Width - 1, box.Height - 1), BorderColor, Radii, 1);
         if (editing) PositionEditor();
     }
@@ -586,13 +598,20 @@ public class DataGrid : Container
         base.OnPointerInput(e);
         if (ReferenceEquals(e.Source, Editor)) return;
         Point p = e.Position;
+        _ = Body;
+        if (gesturePointer != e.PointerId && resizePointer != e.PointerId && headerPointer != e.PointerId && (e.Kind != PointerEventKind.Down || IsInteractable) && bars.HandlePointer(e))
+        {
+            scrollX = bars.Offset.X; scrollY = bars.Offset.Y;
+            if (editing) PositionEditor();
+            e.Handled = true; return;
+        }
         switch (e.Kind)
         {
             case PointerEventKind.Move: PointerMove(e, p); break;
             case PointerEventKind.Leave: hover = null; if (resizePointer is null) Cursor = null; break;
             case PointerEventKind.Down when e.Button == PointerButton.Primary && IsInteractable: PointerDown(e, p); break;
             case PointerEventKind.Up: PointerUp(e, p); break;
-            case PointerEventKind.Cancel: resizePointer = headerPointer = gesturePointer = vBarPointer = hBarPointer = null; gestureScrolling = false; break;
+            case PointerEventKind.Cancel: resizePointer = headerPointer = gesturePointer = null; gestureScrolling = false; break;
             case PointerEventKind.Wheel:
             {
                 bool horizontal = e.WheelDelta.X != 0 || e.Modifiers.HasFlag(KeyModifiers.Shift);
@@ -612,8 +631,6 @@ public class DataGrid : Container
             if (editing) PositionEditor();
             e.Handled = true; return;
         }
-        if (vBarPointer == e.PointerId) { var (v, _) = ScrollBars; scrollY = Math.Clamp((p.Y - barGrab - Body.Y) / Math.Max(1, Body.Height - v.Height) * MaxScrollY, 0, MaxScrollY); e.Handled = true; return; }
-        if (hBarPointer == e.PointerId) { var (_, h) = ScrollBars; scrollX = Math.Clamp((p.X - barGrab - Body.X) / Math.Max(1, Body.Width - h.Width) * MaxScrollX, 0, MaxScrollX); e.Handled = true; return; }
         if (gesturePointer == e.PointerId)
         {
             float dx = p.X - gestureStartX, dy = p.Y - gestureStartY;
@@ -635,17 +652,6 @@ public class DataGrid : Container
             resizePointer = e.PointerId; resizeColumn = edge; resizeStartX = p.X; resizeStartWidth = edge.Width; return;
         }
         if (Header.Contains(p)) { headerPointer = e.PointerId; pressedHeader = ColumnAt(p.X); return; }
-        var (vBar, hBar) = ScrollBars;
-        if (vBar.Width > 0 && new Rect(vBar.X - 3, Body.Y, vBar.Width + 3, Body.Height).Contains(p))
-        {
-            vBarPointer = e.PointerId; barGrab = vBar.Contains(p) ? p.Y - vBar.Y : vBar.Height / 2;
-            scrollY = Math.Clamp((p.Y - barGrab - Body.Y) / Math.Max(1, Body.Height - vBar.Height) * MaxScrollY, 0, MaxScrollY); return;
-        }
-        if (hBar.Width > 0 && new Rect(Body.X, hBar.Y - 3, Body.Width, hBar.Height + 3).Contains(p))
-        {
-            hBarPointer = e.PointerId; barGrab = hBar.Contains(p) ? p.X - hBar.X : hBar.Width / 2;
-            scrollX = Math.Clamp((p.X - barGrab - Body.X) / Math.Max(1, Body.Width - hBar.Width) * MaxScrollX, 0, MaxScrollX); return;
-        }
         if (editing) CommitOrCancel();
         gesturePointer = e.PointerId; gestureStartX = p.X; gestureStartY = p.Y; gestureScrollX = scrollX; gestureScrollY = scrollY; gestureScrolling = false;
         // Mouse presses select immediately; touch waits for the release so a scroll does not select.
@@ -654,7 +660,6 @@ public class DataGrid : Container
     private void PointerUp(PointerEvent e, Point p)
     {
         if (resizePointer == e.PointerId) { resizePointer = null; resizeColumn = null; e.Handled = true; return; }
-        if (vBarPointer == e.PointerId || hBarPointer == e.PointerId) { vBarPointer = hBarPointer = null; e.Handled = true; return; }
         if (headerPointer == e.PointerId)
         {
             headerPointer = null; e.Handled = true;
