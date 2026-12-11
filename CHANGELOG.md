@@ -55,6 +55,17 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - `KeyGesture` shortcuts (Ctrl+S) shown in menus and working anywhere in the window.
   - `Widget.ContextFlyout` opens on right-click, Shift+F10 or the new `Key.ContextMenu`.
   - Every color, font and size lives in the `MenuStyle` record, and tall menus scroll with the built-in scrollbar.
+- **ToolTip**: set `Widget.ToolTip` to a string or a customized `ToolTip`.
+  - Opens after a hover delay, quickly when moving between tooltips, on keyboard focus and on a touch long-press. Closes on leave, a press, a key, the wheel or a timeout.
+  - Pointer, top, bottom, left or right placement with flipping, an optional arrow, rich widget content, a fade-in, and every color, delay and size customizable.
+- **ContentDialog**: an in-window modal dialog with a dimming overlay, title, any content and primary, secondary and close buttons.
+  - Blocks the window's input, traps Tab, turns off access keys and shortcuts, and restores focus. Enter and Escape invoke the default and cancel results.
+  - Validation through cancellable `ButtonClick` and `Closing`, stacked dialogs, dragging by the title, and a fade-and-rise animation. `ShowAsync` returns the `DialogResult`.
+- **Custom window chrome**: `Widget.WindowHitRegion` marks caption and resize areas for the operating system, borderless resizable windows get resize borders, and `HitTestOverride` decides any point.
+  - `WindowDragHandle` drags its window natively or with managed moves, and `TitleBar` is a complete title bar with icon, title, child widgets and minimize, maximize and close buttons.
+- **Docking support**: `SwealiumWindow.BeginMove` moves a window with the pointer and reports the window under it on every step (`Moving`, `MoveCompleted`, `TargetWindow`, `TargetPoint`), for drop zones and tear-off panels. `CancelMove`, `ScreenBounds`, `PointToScreen`/`PointFromScreen`, `ToggleMaximize`, `SwealiumApplication.WindowAt`, `WindowsInActivationOrder` and `ActiveWindow`.
+- `WindowOptions.StartupLocation` (center on screen or owner); `ShowDialog` windows center over their owner by default.
+- A single-line `TextBox` without a `Submitted` handler now passes Enter to its parents, so it can trigger a dialog's default button.
 - **Accordion**: collapsible sections in multiple, single or single-always-open modes, bordered, separated or flush, with animated height, a rotating chevron, icons and descriptions, and keyboard navigation.
 - `Popup.AnchorRect` places a popup next to a rectangle (such as the pointer) instead of the anchor's bounds.
 - **One scrollbar everywhere**: ComboBox lists, TreeView and DataGrid use the built-in `ScrollContainer` scrollbar, with the same `ScrollBarStyle`, visibility and overlay options, `DrawScrollBar` override, thumb dragging and track paging.
@@ -64,7 +75,7 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
 - **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu` and `MenuItem` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
-- `--picker-demo`, `--data-demo`, `--tab-demo` and `--menu-demo` samples, smoke-tested in CI.
+- `--picker-demo`, `--data-demo`, `--tab-demo`, `--menu-demo` and `--window-demo` samples, smoke-tested in CI.
 
 ## [0.5.0] - 2026-12-10
 

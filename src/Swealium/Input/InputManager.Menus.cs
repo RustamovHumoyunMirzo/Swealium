@@ -64,7 +64,8 @@ public sealed partial class InputManager
     private List<IAccessKeyScope> Scopes()
     {
         List<IAccessKeyScope> result = [];
-        if (root is not null) Collect(root);
+        if (TopModal is { Content: { } modal }) Collect(modal);
+        else if (root is not null) Collect(root);
         return result;
         void Collect(Widget widget)
         {

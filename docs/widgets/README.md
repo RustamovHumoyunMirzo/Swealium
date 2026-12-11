@@ -25,6 +25,10 @@ Every exported widget is documented here, including the abstract base. Each page
 | [TreeView](tree-view.md) | Widget | Hierarchical parent-child navigation with expand/collapse, lazy loading, multiple selection and type-ahead |
 | [DataGrid](data-grid.md) | Container | Multi-column tabular data with sorting, column resizing, row selection and in-place cell editing |
 | [TabControl](tab-control.md) | Container | Tabbed pages on any side: underline, card or pill headers; closable, reorderable and addable tabs; overflow scrolling |
+| [ToolTip](tool-tip.md) | Container | Hover, keyboard-focus and long-press hints with delays, placements, arrows, rich content and fading; set through `Widget.ToolTip` |
+| [ContentDialog](content-dialog.md) | Container | In-window modal dialog with overlay, focus trap, default/cancel buttons, validation, stacking, dragging and animation |
+| [WindowDragHandle](window-drag-handle.md) | Container | Area that drags its window natively or with managed moves that report drop targets for docking and tear-off |
+| [TitleBar](title-bar.md) | WindowDragHandle | Custom title bar for borderless windows with icon, title, child widgets and caption buttons |
 | [Accordion](accordion.md) | Container | Collapsible sections in multiple, single or single-always-open modes; bordered, separated or flush; animated |
 | [MenuBar](menu-bar.md) | Widget | Desktop menu bar with Alt+letter access keys, underlined mnemonics, Alt/F10 keyboard mode and window-wide shortcuts |
 | [MenuFlyout](menu-flyout.md) | Class | Drop-down, context and sub menus: commands, check and radio items, headers, separators, icons, descriptions and shortcuts |

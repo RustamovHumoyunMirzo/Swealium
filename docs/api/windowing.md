@@ -13,6 +13,9 @@ Static owner of one managed SDL session.
 | Run(options = null, configure = null) | Optional WindowOptions and Action<SwealiumWindow>; returns void when the session ends | Initializes SDL video, creates/registers first window, installs UI synchronization context, invokes configure, pumps every registered window, cleans up before shutdown |
 | CreateWindow(options = null) | Returns a newly registered independent SwealiumWindow | Requires active Run and UI thread |
 | Windows | IReadOnlyList<SwealiumWindow>, read-only | New snapshot on each access; empty outside a session |
+| WindowsInActivationOrder | IReadOnlyList<SwealiumWindow> | Visible, non-minimized windows, most recently activated first |
+| ActiveWindow | SwealiumWindow? | The window with keyboard focus, or null |
+| WindowAt(screenPoint, except = null) | SwealiumWindow? | Front-most window (by activation order) whose ScreenBounds contain the point, skipping except |
 | Exit() | void | Requests closure of all current windows; Closing can cancel |
 | IsMobile | bool, static | True on Android and iOS |
 | IsInBackground | bool, static | True from EnteringBackground (or Terminating) until EnteredForeground; frames are not rendered meanwhile |
@@ -39,6 +42,7 @@ Sealed record; use object initializers or with-expressions. These values are cre
 | Focusable | true | Native keyboard focus eligibility |
 | HighPixelDensity | true | High-density back-buffer request |
 | Position | null | Optional WindowPosition; null delegates placement to OS |
+| StartupLocation | Default | WindowStartupLocation Default, CenterScreen or CenterOwner (the screen center without an owner); ShowDialog uses CenterOwner when neither this nor Position is set |
 | MinimumSize | (0, 0) | Nonnegative native logical minimum |
 | MaximumSize | (0, 0) | Nonnegative maximum; zero axis means unlimited |
 | InitialState | Normal | Defined WindowState value |
@@ -130,6 +134,22 @@ All native setters check SDL success. The OS may adjust/defer a request; no sett
 | ShowDialog(options = null, configure = null) | Immediate modal window; default title Dialog, 480x240, not resizable |
 | ShowDialogAsync(options = null, configure = null) | Same creation/configuration, returns Completion |
 | CloseDialog(result) | Modal-only; requires defined non-None result; requests close and rolls result back if canceled |
+
+### Custom chrome and managed moves
+
+| Member | Result/contract |
+| --- | --- |
+| HitTestRegion(clientPoint) | WindowHitRegion (never Inherit): resize borders of a borderless resizable, non-maximized window first, then HitTestOverride, then Client while an in-window modal dialog is open, then the widgets' regions from the hit widget upward (focusable widgets count as Client) |
+| ResizeBorderThickness | 6; finite, ≥ 0 (zero turns the borders off) |
+| HitTestOverride | Func<Point, WindowHitRegion?>; null or Inherit falls through |
+| SupportsNativeHitTest | True when SDL accepted the hit-test callback (desktop platforms that support it) |
+| BeginMove(grabPoint = null) | False when the primary button is not down or on mobile; otherwise moves the window with the global pointer every frame until release, keeping grabPoint (client coordinates, default: the pointer's current spot) under the pointer |
+| IsMoving / CancelMove() | CancelMove restores the start position and raises MoveCompleted with IsCancelled |
+| MoveStarted / Moving / MoveCompleted | WindowMoveEvent: Window, ScreenPoint, Position, StartPosition, TargetWindow (the front-most other window under the pointer), TargetPoint (in its client coordinates), IsCancelled |
+| ScreenBounds / PointToScreen / PointFromScreen | Client area in screen coordinates and conversions |
+| ToggleMaximize() | Restores a maximized window, maximizes otherwise |
+
+The hit-test callback runs inside SDL's event processing on the UI thread and never throws into native code. Window managers that forbid programmatic positioning (Wayland) ignore managed moves; native Caption regions still work there.
 
 See [dialog contracts](dialogs.md) for result semantics. Any native window/control method requiring a live handle throws ObjectDisposedException after disposal or InvalidOperationException off-thread. Dispose also rejects destruction while this window or an owned descendant is rendering.
 

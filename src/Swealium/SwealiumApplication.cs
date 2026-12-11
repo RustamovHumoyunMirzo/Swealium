@@ -50,6 +50,26 @@ public static unsafe class SwealiumApplication
     {
         get { VerifyAccess(); return current?.Windows.Values.ToArray() ?? []; }
     }
+    /// <summary>Visible, non-minimized windows from the most recently activated (front) to the least.</summary>
+    public static IReadOnlyList<SwealiumWindow> WindowsInActivationOrder
+    {
+        get { VerifyAccess(); return (current?.Windows.Values ?? Enumerable.Empty<SwealiumWindow>()).Where(w => !w.IsDisposed && w.IsVisible && !w.IsMinimized).OrderByDescending(w => w.ActivationOrder).ToArray(); }
+    }
+    /// <summary>The window with keyboard focus, or null.</summary>
+    public static SwealiumWindow? ActiveWindow
+    {
+        get { VerifyAccess(); return current?.Windows.Values.FirstOrDefault(w => !w.IsDisposed && w.HasFocus); }
+    }
+    /// <summary>
+    /// The front-most application window containing a screen point, skipping <paramref name="except"/>; null when
+    /// none. Front-to-back order follows activation, since the operating system's true stacking order is not portable.
+    /// </summary>
+    public static SwealiumWindow? WindowAt(Graphics.Point screenPoint, SwealiumWindow? except = null)
+    {
+        foreach (var window in WindowsInActivationOrder)
+            if (!ReferenceEquals(window, except) && window.ScreenBounds.Contains(screenPoint)) return window;
+        return null;
+    }
     public static SwealiumWindow CreateWindow(WindowOptions? options = null)
     {
         VerifyAccess();

@@ -454,6 +454,62 @@ Concrete subclassable Container: collapsible sections. Guide: [Accordion widget 
 
 Accessibility role Group; the value is the focused header with Expandable/Expanded; Invoke toggles it and SetValue focuses a header by name.
 
+## ToolTip
+
+Concrete subclassable Container shown through Widget.ToolTip. Guide: [ToolTip widget page](../widgets/tool-tip.md).
+
+| Member | Contract |
+| --- | --- |
+| Widget.ToolTip | ToolTip or null; a string converts implicitly. The nearest ancestor with an enabled tooltip is used |
+| Text | Non-null. Content, when set, replaces it and must not have another parent |
+| InitialShowDelay / BetweenShowDelay / ShowDuration / FadeDuration | ≥ 0, else ArgumentOutOfRangeException. ShowDuration zero never times out |
+| ArrowSize | Finite, > 0 |
+| Placement | ToolTipPlacement Pointer, Top, Bottom, Left, Right |
+| ShowAt(target) | ArgumentNullException for null; false when disabled, empty, cancelled by Opening, or the target is not in an input tree |
+| Opening / Opened / Closed | Opening(ToolTipOpeningEvent) can cancel |
+
+The bubble is not hit-testable. InputManager.OpenToolTip and CloseToolTip() expose the shared controller; a press, wheel or key closes the tooltip, and it does not reopen until the pointer moves to another widget.
+
+## ContentDialog
+
+Concrete subclassable Container: an in-window modal dialog. Guide: [ContentDialog widget page](../widgets/content-dialog.md).
+
+| Member | Contract |
+| --- | --- |
+| ShowAsync(widget) / ShowAsync(window) | ArgumentNullException for null; InvalidOperationException when already open, when the widget is not in an input tree, or the window has no Content. Completes with the result after the close animation |
+| Hide(result) | Undefined results throw ArgumentOutOfRangeException; false when not open, already closing, or Closing cancelled |
+| Title / button texts | Non-null; empty hides the title or button |
+| DefaultButton | Undefined values throw ArgumentOutOfRangeException; setting it restyles the buttons |
+| AnimationDuration | ≥ 0 |
+| ButtonClick / Closing / Closed / Opened | ButtonClick and Closing can cancel; Closed and the task receive the result |
+
+While open: Focus() refuses widgets below the top modal dialog, Tab collects only its focusable widgets, menu access keys and shortcuts are limited to it, and window hit testing reports Client.
+
+## WindowDragHandle
+
+Concrete subclassable Container that drags its window. Guide: [WindowDragHandle widget page](../widgets/window-drag-handle.md).
+
+| Member | Contract |
+| --- | --- |
+| Mode | WindowDragMode System (native Caption region where supported, else managed) or Managed (SwealiumWindow.BeginMove) |
+| DragThreshold | Finite, ≥ 0 |
+| DragStarting | WindowDragStartingEvent with Position, ScreenPoint and Cancel |
+| Widget.WindowHitRegion | WindowHitRegion; an explicit value on the handle overrides its mode |
+
+## TitleBar
+
+Concrete subclassable WindowDragHandle: a custom title bar. Guide: [TitleBar widget page](../widgets/title-bar.md).
+
+| Member | Contract |
+| --- | --- |
+| Buttons | TitleBarButtons flags; other bits are ignored |
+| ButtonWidth | Finite, > 0. TitleSpacing ≥ 0 |
+| PerformButtonClick(button) | Minimize, Maximize or Close, else ArgumentOutOfRangeException |
+| ButtonClick | TitleBarButtonClickEvent; Handled skips the window action |
+| DrawButton(...) | Protected virtual caption button drawing |
+
+Caption buttons are Client regions; the rest of the bar follows Mode.
+
 ## Popup
 
 Plain class (not a Widget) that floats content above an input tree. Guide: [Popup](../widgets/popup.md).

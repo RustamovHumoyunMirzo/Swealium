@@ -87,3 +87,42 @@ Exit and SDL's global quit event request close on the current snapshot of all wi
 
 See [dialogs](dialogs.md) for owner blocking and task completion, and [native interop](native-interop.md) for IDs/handles.
 
+
+## Custom chrome and docking
+
+A borderless window (`WindowOptions.Borderless = true`) draws its own title bar. Mark areas with `Widget.WindowHitRegion`, or use the ready-made [TitleBar](widgets/title-bar.md) and [WindowDragHandle](widgets/window-drag-handle.md) widgets:
+
+| Region | Meaning to the OS |
+| --- | --- |
+| Inherit (default) | The parent's region. Focusable widgets (buttons, text boxes) are always Client, so controls inside a title bar keep working |
+| Client | Normal input |
+| Caption | Pressing drags the window natively, with the platform's snapping and double-click maximize |
+| ResizeTop, ResizeBottomRight, ... | Pressing resizes from that edge or corner |
+
+Borderless resizable windows get resize borders `ResizeBorderThickness` (6) wide on every edge, turned off while maximized. `HitTestOverride` can decide any point, and `HitTestRegion(point)` reports what a point resolves to. `SupportsNativeHitTest` is false where the platform has no native regions (mobile); `WindowDragHandle` then falls back to managed moves.
+
+**Managed moves for docking.** `BeginMove(grabPoint)` makes Swealium move the window with the pointer while the primary button stays down, polling the global pointer each frame. Each step raises `Moving` with `TargetWindow`, the front-most other application window under the pointer, and `TargetPoint` in its client coordinates, so a docking layout can highlight drop zones; `MoveCompleted` fires on release, where you dock or leave the window floating. `CancelMove()` puts the window back. To tear a panel off, create the new window while the button is still down, move the panel into it, and call its `BeginMove`:
+
+```csharp
+header.DragStarting += e =>
+{
+    e.Cancel = true; // do not move the main window
+    dock.Children.Remove(panel);
+    var floating = main.CreateChild(new() { Borderless = true, Width = 260, Height = 300, ShowInTaskbar = false });
+    floating.Content = panel;
+    floating.Moving += m => dropZone.IsVisible = m.TargetWindow == main && dock.TransformedBounds.Contains(m.TargetPoint);
+    floating.MoveCompleted += m =>
+    {
+        dropZone.IsVisible = false;
+        if (m.TargetWindow != main || !dock.TransformedBounds.Contains(m.TargetPoint)) return;
+        floating.Content = null;
+        dock.Children.Add(panel);
+        floating.RequestClose();
+    };
+    floating.BeginMove();
+};
+```
+
+`SwealiumApplication.WindowAt(screenPoint, except)` finds the window under any screen point, `WindowsInActivationOrder` lists windows front to back by activation (the OS's true stacking order is not portable), and `ActiveWindow` is the focused one. `ScreenBounds`, `PointToScreen` and `PointFromScreen` convert between client and screen coordinates. Wayland does not let applications position windows, so managed moves do nothing there; native Caption regions still work.
+
+`WindowOptions.StartupLocation` places a new window at the screen center or centered over its owner; dialogs opened with `ShowDialog` center over their owner by default. Run `dotnet run --project samples/Swealium.Sample -c Release -- --window-demo` for a borderless window with a title bar, menus in it, and a panel that tears off and docks back.

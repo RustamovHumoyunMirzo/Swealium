@@ -6,7 +6,8 @@
 
 | Need | API | Behavior |
 | --- | --- | --- |
-| Custom widget content, responsive independent windows | ShowDialog / ShowDialogAsync | A Swealium window with native parent/modal properties and framework input blocking |
+| A dialog inside the window: confirmations, short forms | [ContentDialog](widgets/content-dialog.md).ShowAsync | Drawn over a dimming overlay; blocks the window's input, traps Tab, Enter/Escape buttons, draggable, animated |
+| Custom widget content, responsive independent windows | ShowDialog / ShowDialogAsync | A Swealium window with native parent/modal properties and framework input blocking, centered over its owner |
 | System warning/error/information | MessageBox.Warning / Error / Information | SDL-provided blocking system prompt |
 | Standard response buttons | MessageBox.Show | Blocking native prompt with typed preset/results |
 | Safe Yes/No confirmation | MessageBox.Confirm | Yes/No; default and Escape both No |
@@ -42,6 +43,22 @@ A modal window blocks its ownership group, not independent top-level windows. Ne
 CloseDialog validates the result and requests closing. If Closing cancels, the result rolls back and Completion stays pending. A native close/forced destruction defaults a modal result to Cancel when no explicit result was committed. Completion occurs after resource disposal. The prior owner's widget focus is restored if it remains eligible and the owner is alive/unblocked.
 
 Do not block with Wait or Result before completion. Await in a UI callback captures the application's synchronization context; an external host must provide its own.
+
+## Show a dialog inside the window
+
+```csharp
+var dialog = new ContentDialog
+{
+    Title = "Delete file?",
+    Content = new Text { Content = "report.md will be moved to the trash." },
+    PrimaryButtonText = "Delete",
+    CloseButtonText = "Cancel",
+    DefaultButton = ContentDialogButton.Close, // Enter keeps the file
+};
+if (await dialog.ShowAsync(window) == DialogResult.Ok) Delete();
+```
+
+A `ContentDialog` stays inside its window, so it works the same on desktop and mobile and never gets lost behind other windows. Use `ButtonClick` (set `Cancel`) for validation and `Closing` to veto closing. See the [ContentDialog page](widgets/content-dialog.md) for every option.
 
 ## Use standard native buttons
 

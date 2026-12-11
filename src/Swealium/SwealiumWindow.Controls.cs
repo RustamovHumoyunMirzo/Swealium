@@ -240,6 +240,7 @@ public partial class SwealiumWindow
                 if (HasMouseFocus) { HasMouseFocus = false; OnMouseFocusChanged(); }
                 break;
             case 0x20e:
+                MarkActivated();
                 if (!HasFocus) { HasFocus = true; OnFocusChanged(); }
                 break;
             case 0x20f:

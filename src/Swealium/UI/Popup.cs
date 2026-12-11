@@ -64,6 +64,12 @@ public class Popup
     public Rect? AnchorRect { get; set; }
     /// <summary>Close on an outside press, Escape or focus loss. Default true.</summary>
     public bool IsLightDismissEnabled { get; set; } = true;
+    /// <summary>Center on the anchor across the placement axis (tooltips) instead of aligning to its start edge.</summary>
+    internal bool CenterOnAnchor { get; set; }
+    /// <summary>Cover the whole window (modal dialog overlays).</summary>
+    internal bool FillsWindow { get; set; }
+    /// <summary>Blocks input to everything below it: Tab, access keys and focus stay inside.</summary>
+    internal bool IsModal { get; set; }
 
     public bool IsOpen => owner is not null;
     /// <summary>The widget the popup is attached to while open.</summary>
@@ -118,6 +124,14 @@ public class Popup
     {
         if (content is null || anchor is null || owner?.Root is not { } root) return;
         Size window = root.LayoutViewport ?? new(root.ActualWidth, root.ActualHeight);
+        if (FillsWindow)
+        {
+            Bounds = new(0, 0, window.Width, window.Height);
+            ActualPlacement = placement;
+            content.Measure(new(window.Width, window.Height));
+            content.ArrangeSlot(Bounds, Alignment.Stretch, Alignment.Stretch, true, true);
+            return;
+        }
         Rect a = AnchorRect ?? anchor.TransformedBounds;
         float availableWidth = Math.Max(0, window.Width - 2 * margin), availableHeight = Math.Max(0, window.Height - 2 * margin);
         bool vertical = placement is PopupPlacement.Bottom or PopupPlacement.Top;
@@ -134,8 +148,8 @@ public class Popup
         else if (side == PopupPlacement.Left && width > left && right > left) side = PopupPlacement.Right;
         if (vertical) height = Math.Min(height, Math.Max(0, side == PopupPlacement.Bottom ? below : above));
         else width = Math.Min(width, Math.Max(0, side == PopupPlacement.Right ? right : left));
-        float x = side switch { PopupPlacement.Right => a.X + a.Width + spacing, PopupPlacement.Left => a.X - spacing - width, _ => a.X };
-        float y = side switch { PopupPlacement.Bottom => a.Y + a.Height + spacing, PopupPlacement.Top => a.Y - spacing - height, _ => a.Y };
+        float x = side switch { PopupPlacement.Right => a.X + a.Width + spacing, PopupPlacement.Left => a.X - spacing - width, _ => CenterOnAnchor ? a.X + (a.Width - width) / 2 : a.X };
+        float y = side switch { PopupPlacement.Bottom => a.Y + a.Height + spacing, PopupPlacement.Top => a.Y - spacing - height, _ => CenterOnAnchor ? a.Y + (a.Height - height) / 2 : a.Y };
         x = Math.Clamp(x + offset.X, margin, Math.Max(margin, window.Width - margin - width));
         y = Math.Clamp(y + offset.Y, margin, Math.Max(margin, window.Height - margin - height));
         ActualPlacement = side;

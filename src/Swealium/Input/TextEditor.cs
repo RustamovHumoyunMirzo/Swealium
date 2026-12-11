@@ -476,7 +476,12 @@ public sealed class TextEditor
                     else Replace(caret, Next(caret)-caret, "");
                 }
                 break;
-            case Key.Enter: if (Multiline) ReplaceSelection("\n"); else Submitted?.Invoke(); break;
+            case Key.Enter:
+                if (Multiline) ReplaceSelection("\n");
+                // A single-line field without a Submitted handler lets Enter reach its parents, such as a dialog's default button.
+                else if (Submitted is null) return;
+                else Submitted.Invoke();
+                break;
             case Key.Left:
             case Key.Right:
                 bool right = e.Key == Key.Right;

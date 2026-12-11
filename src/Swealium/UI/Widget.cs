@@ -104,6 +104,19 @@ public abstract class Widget
     /// focus. The nearest ancestor with a context menu wins. Default null.
     /// </summary>
     public MenuFlyout? ContextFlyout { get; set; }
+    /// <summary>
+    /// A hint shown when the pointer rests on the widget or it gets keyboard focus. Assign a string for plain text or a
+    /// <see cref="UI.ToolTip"/> to customize it. Default null.
+    /// </summary>
+    public ToolTip? ToolTip { get; set; }
+    /// <summary>
+    /// What a press here means to the operating system in a window with custom chrome: Caption drags the window,
+    /// Resize* resize it, Client is normal input. Inherit (the default) uses the parent's region, except that focusable
+    /// widgets such as buttons are always Client. See <see cref="WindowDragHandle"/>.
+    /// </summary>
+    public WindowHitRegion WindowHitRegion { get; set; }
+    /// <summary>The hit region at a local point; widgets with several parts (title bars) override it.</summary>
+    internal virtual WindowHitRegion HitRegionAt(Point local) => WindowHitRegion;
     /// <summary>Pressing the widget leaves focus where it is (menu bars).</summary>
     internal virtual bool KeepsFocusOnPress => false;
     public bool IsStrokeSet => localStroke.HasValue;

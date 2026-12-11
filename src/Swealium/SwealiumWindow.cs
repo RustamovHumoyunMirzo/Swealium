@@ -74,12 +74,16 @@ public partial class SwealiumWindow : IDisposable
             } // One application-wide frame clock serves every window.
             Id = Sdl.SDL_GetWindowID(window);
             Input.FocusChanged += SyncTextInput;
+            Input.Window = this;
+            InstallHitTest();
             Input.CompositionCancellationRequested += CancelNativeComposition;
             UpdateViewport();
             if (this.options.MinimumSize != default) MinimumSize = this.options.MinimumSize;
             if (this.options.MaximumSize != default) MaximumSize = this.options.MaximumSize;
+            ApplyStartupLocation();
             if (this.options.Visible) Sdl.Check(Sdl.SDL_ShowWindow(window));
             InitializeWindowObservations();
+            MarkActivated();
             SwealiumApplication.Register(this);
             owner?.ownedWindows.Add(this);
             if (IsModal)
@@ -164,7 +168,10 @@ public partial class SwealiumWindow : IDisposable
     public SwealiumWindow ShowDialog(WindowOptions? options = null, Action<SwealiumWindow>? configure = null)
     {
         VerifyAccess();
-        var dialog = new SwealiumWindow((options ?? new WindowOptions { Title = "Dialog", Width = 480, Height = 240, Resizable = false }) with { IsModal = true }, this);
+        var chosen = options ?? new WindowOptions { Title = "Dialog", Width = 480, Height = 240, Resizable = false };
+        // Dialogs open centered over their owner unless a position or location was chosen.
+        if (chosen.Position is null && chosen.StartupLocation == WindowStartupLocation.Default) chosen = chosen with { StartupLocation = WindowStartupLocation.CenterOwner };
+        var dialog = new SwealiumWindow(chosen with { IsModal = true }, this);
         try { configure?.Invoke(dialog); return dialog; }
         catch { dialog.Dispose(); throw; }
     }
@@ -217,6 +224,7 @@ public partial class SwealiumWindow : IDisposable
     {
         VerifyAccess();
         if (rendering) throw new InvalidOperationException("Rendering cannot be reentered.");
+        UpdateMove();
         if (!IsVisible || IsMinimized) return;
         using var previousGpuContext = gpu is null ? default(GpuWindowSurface.CurrentScope) : new GpuWindowSurface.CurrentScope(0);
         var previousDevice = GpuWindowSurface.Current;
@@ -374,6 +382,8 @@ public partial class SwealiumWindow : IDisposable
         gpu?.Dispose(); gpu = null;
         ReleaseSurface();
         if (renderer != 0) Sdl.SDL_DestroyRenderer(renderer);
+        move = null;
+        ReleaseHitTest();
         if (window != 0) Sdl.SDL_DestroyWindow(window);
         renderer = window = 0;
         disposed = true;

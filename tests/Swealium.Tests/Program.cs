@@ -137,6 +137,9 @@ Run("context menus and menu buttons",Swealium.Tests.MenuTests.ContextMenuAndButt
 Run("menu scrolling with the built-in scrollbar",Swealium.Tests.MenuTests.MenuScrolling);
 Run("accordion expand modes, keyboard and focus",Swealium.Tests.MenuTests.AccordionBehavior);
 Run("accordion animation and variants",Swealium.Tests.MenuTests.AccordionAnimationAndRendering);
+Run("tooltip delays, placement, fade, keyboard focus, touch and suppression",Swealium.Tests.WindowingTests.ToolTipBehavior);
+Run("content dialog modality, focus trap, results, stacking, dragging and animation",Swealium.Tests.WindowingTests.ContentDialogBehavior);
+Run("window hit regions, title bar, managed moves, drop targets and dialog placement",Swealium.Tests.WindowingTests.WindowChromeAndMoves);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

@@ -282,6 +282,11 @@ if(args.Contains("--mobile-demo"))
     });
     return;
 }
+if(args.Contains("--window-demo"))
+{
+    WindowDemo.Run(smokeTest);
+    return;
+}
 if(args.Contains("--menu-demo"))
 {
     MenuDemo.Run(smokeTest);

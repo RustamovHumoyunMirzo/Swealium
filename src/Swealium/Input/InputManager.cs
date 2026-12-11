@@ -103,6 +103,7 @@ public sealed partial class InputManager
     {
         if (widget is not null && CanProcessInput?.Invoke() == false) return false;
         if (widget is not null && (!widget.IsFocusable || !IsAttached(widget))) return false;
+        if (widget is not null && !IsReachable(widget)) return false;
         if (ReferenceEquals(FocusedWidget, widget)) return true;
         Widget? previous = FocusedWidget;
         if (previous?.AcceptsTextInput == true) CancelNativeComposition();
@@ -128,6 +129,8 @@ public sealed partial class InputManager
             if(pointer.Captured is not null&&!IsPointerEligible(pointer.Captured))ChangeCapture(pointer,null,true);
             UpdateHover(pointer,pointer.Present?HitTest(pointer.Position):null);
         }
+        Ticked?.Invoke();
+        UpdateToolTips();
     }
     public void ProcessPointer(PointerEvent e)
     {
@@ -143,6 +146,7 @@ public sealed partial class InputManager
             state.Primary=e.HasExplicitPrimary?e.IsPrimary:e.DeviceKind==PointerDeviceKind.Mouse||!pointers.Values.Any(p=>p!=state&&p.Id.Device==e.DeviceKind&&p.Buttons!=PointerButtons.None);
         }
         if(e.DeviceKind==PointerDeviceKind.Mouse)lastMouse=e.PointerId;
+        TrackToolTipPointer(e,state);
         if(ProcessDragPointer(state,e))return;
         if(e.Kind==PointerEventKind.Leave){state.Present=false;UpdateHover(state,null);return;}
         state.Position=e.WindowPosition;state.Pressure=e.Pressure;state.Present=true;state.Eraser=e.IsEraser;state.TiltX=e.TiltX;state.TiltY=e.TiltY;
@@ -193,6 +197,8 @@ public sealed partial class InputManager
         Modifiers=e.Modifiers;
         Validate();
         TrackAltTap(e);
+        lastInputKeyboard = true;
+        if (e.IsDown && Modifier(e.Key) == KeyModifiers.None) DismissToolTip(true);
         if (drag is { } dragging)
         {
             if (e.IsDown && e.Key == Key.Escape) { CancelDrag(dragging); e.Handled = true; return; }
@@ -210,7 +216,8 @@ public sealed partial class InputManager
         if (!e.Handled && e.IsDown && !e.IsRepeat && e.Key == Key.Tab)
         {
             List<Widget> candidates = [];
-            if (root is not null) CollectFocusable(root, candidates);
+            if (TopModal is { Content: { } modal }) CollectFocusable(modal, candidates);
+            else if (root is not null) CollectFocusable(root, candidates);
             // A radio group is one Tab stop: its checked member, or its first member when none is checked.
             candidates.RemoveAll(widget => widget is RadioButton radio && !ReferenceEquals(radio, FocusedWidget) && !radio.IsTabStop);
             if (candidates.Count > 0)

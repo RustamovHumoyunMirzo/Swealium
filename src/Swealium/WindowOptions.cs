@@ -24,6 +24,8 @@ public sealed record WindowOptions
     public bool Focusable { get; init; } = true;
     public bool HighPixelDensity { get; init; } = true;
     public WindowPosition? Position { get; init; }
+    /// <summary>Where the window first appears. ShowDialog uses CenterOwner when neither this nor Position is set.</summary>
+    public WindowStartupLocation StartupLocation { get; init; }
     public WindowSize MinimumSize { get; init; }
     /// <summary>Zero on an axis means no upper limit.</summary>
     public WindowSize MaximumSize { get; init; }
