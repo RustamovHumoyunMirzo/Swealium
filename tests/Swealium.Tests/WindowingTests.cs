@@ -71,7 +71,7 @@ internal static class WindowingTests
         Check(tip.Opacity == 1, "Fully shown");
         using (var bitmap = Render(root, input, 500, 300))
         {
-            var px = bitmap.GetPixel((int)(b.X + b.Width / 2), (int)(b.Y + b.Height / 2));
+            var px = bitmap.GetPixel((int)(b.X + 4), (int)(b.Y + b.Height / 2)); // the padding, clear of the text
             Check(px.Red < 90 && px.Blue < 100, "The bubble is drawn");
         }
 
