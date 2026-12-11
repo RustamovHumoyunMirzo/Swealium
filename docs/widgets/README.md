@@ -30,6 +30,10 @@ Every exported widget is documented here, including the abstract base. Each page
 | [WindowDragHandle](window-drag-handle.md) | Container | Area that drags its window natively or with managed moves that report drop targets for docking and tear-off |
 | [TitleBar](title-bar.md) | WindowDragHandle | Custom title bar for borderless windows with icon, title, child widgets and caption buttons |
 | [Splitter](splitter.md) | Container | Resizable panes with draggable, keyboard-accessible dividers; fixed, content or weighted sizes; limits, collapsing and saved layouts |
+| [DockLayout](dock-layout.md) | Container | Root of a docking workspace: drop guides and zones, tab-strip drops, edge docking, floating windows, closed panels and JSON save/restore |
+| [DockPanel](dock-panel.md) | Container | One dockable tool window or document with a title, icon, id and close, move and float rules |
+| [DockGroup](dock-group.md) | TabControl | Tabs of dock panels with drag-out docking, double-click to float and a tab context menu |
+| [DockSplit](dock-split.md) | Splitter | Slim splitter that arranges dock groups; created and simplified by the layout |
 | [Accordion](accordion.md) | Container | Collapsible sections in multiple, single or single-always-open modes; bordered, separated or flush; animated |
 | [MenuBar](menu-bar.md) | Widget | Desktop menu bar with Alt+letter access keys, underlined mnemonics, Alt/F10 keyboard mode and window-wide shortcuts |
 | [MenuFlyout](menu-flyout.md) | Class | Drop-down, context and sub menus: commands, check and radio items, headers, separators, icons, descriptions and shortcuts |

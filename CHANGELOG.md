@@ -71,6 +71,11 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Collapsible panes snap shut when dragged small and remember their size. `Collapse`, `Expand`, `ResetSizes`, and `GetSizes`/`SetSizes` to save a layout.
   - Live or deferred (preview line) resizing, a wide grab area, Escape to cancel, and double-click to reset or collapse.
   - Dividers are Tab stops: the arrow keys move them, Home and End go to the limits, and Enter collapses. Colors, grip and a `DrawDivider` override are customizable.
+- **Docking**: `DockLayout`, `DockPanel`, `DockGroup` and `DockSplit` compose an IDE-style workspace from separate, replaceable widgets.
+  - Drag a tab out of its strip to dock it: edge guides, a five-way compass on the group under the pointer, zones, tab-strip insertion, a live preview and a drag ghost. Escape cancels.
+  - Floating windows: tear a tab out of the window, double-click it, or use its tab menu. Dragging a floating window's title bar shows the guides in the window underneath and docks it there.
+  - Close and re-show panels where they were, track the active panel, and save and restore the whole arrangement (sizes, tabs, floating windows, closed panels) as JSON.
+  - Tab context menu (Float, Split, Close Others, Close All), every color and size customizable, and overridable factories and drawing.
 - **ProgressView**: progress as a `Bar` or a `Ring`.
   - Determinate values animate smoothly. Indeterminate mode loops a sweeping bar or a turning arc.
   - Buffer value, stepped segments, label, description and value text, and paused, error and success states.

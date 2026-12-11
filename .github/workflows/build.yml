@@ -145,6 +145,11 @@ jobs:
         env:
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+      - name: Render a docking workspace
+        run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --dock-demo --smoke-test
+        env:
+          SDL_VIDEO_DRIVER: dummy
+          SDL_RENDER_DRIVER: software
       - name: Render surfaces, render textures and pixel buffers
         run: dotnet run --project samples/Swealium.Sample -c Release --no-build -- --render-surface-demo --smoke-test
         env:

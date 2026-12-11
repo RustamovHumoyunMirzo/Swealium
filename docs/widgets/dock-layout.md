@@ -1,0 +1,73 @@
+# DockLayout
+
+[Widget hub](README.md) · [Inherited Container API](container.md) · [Full contracts](../api/widgets.md#docklayout) · [DockPanel](dock-panel.md) · [DockGroup](dock-group.md) · [DockSplit](dock-split.md)
+
+`public partial class DockLayout : Container` is the root of a docking workspace, like the tool windows and document tabs of an IDE. The work is split between four widgets, each usable and replaceable on its own:
+
+- [DockPanel](dock-panel.md) is one dockable piece of content with a title.
+- [DockGroup](dock-group.md) is a tab strip holding panels. It is a [TabControl](tab-control.md).
+- [DockSplit](dock-split.md) puts groups or other splits side by side or stacked. It is a [Splitter](splitter.md).
+- DockLayout holds the tree (`Root`) and does the work between the pieces: drop targets, docking, floating windows, closing and re-showing panels, the active panel, and saving the arrangement.
+
+Constructor defaults: Layout=Overlay, Width/HeightSizing=Fill, Background RGB(236,239,244).
+
+```csharp
+var layout = new DockLayout();
+layout.Dock(new DockPanel("Program.cs", editor) { DefaultPosition = DockPosition.Center });
+layout.Dock(new DockPanel("Explorer", tree), DockPosition.Left, size: 240);   // at the left edge
+layout.Dock(output, DockPosition.Bottom, editorGroup);                        // below a group
+window.Content = layout;
+
+string saved = layout.SaveLayout();   // JSON
+layout.RestoreLayout(saved);
+```
+
+You can also build the tree by hand and pass it in: `new DockLayout(new DockSplit(Orientation.Horizontal, left, center, right))`. Use `Weight = 1` with `HeightSizing = Automatic` to give the layout the space a menu bar and status bar leave in a vertical stack.
+
+## Dragging and dropping
+
+Dragging a tab more than `DockGroup.DragThreshold` out of its strip starts a docking drag (`DragStarting` can cancel it). While dragging:
+
+- Four **edge guides** at the layout's edges dock the panel along that whole edge, with its `DefaultSize` (at most 40% of the layout).
+- A **compass** of five guides on the group under the pointer docks into it (center) or beside it.
+- Over a **tab strip**, the panel joins as a tab at the insertion mark.
+- Anywhere else in a group, **zones** pick the nearest edge within `ZoneFraction` of it, or the middle.
+- A translucent **preview** shows where the panel will land, and a **ghost** label follows the pointer.
+- Escape or a pointer cancel ends the drag with nothing moved.
+
+`DropMode` chooses `GuidesAndZones` (default), `Guides` or `Zones`. A lone panel has no target on its own group, and `DockPanel.CanMove = false` pins a panel.
+
+## Floating windows
+
+Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every layout, double-clicking its tab or choosing Float in its tab menu floats the panel in a borderless child window with a [TitleBar](title-bar.md). Dragging that title bar uses managed window moves, so the guides appear in the window under the pointer and dropping docks every panel of the floating window there. Double-clicking a floating tab docks it back where it was. Closing the window closes its panels, and any panel's `Closing` can veto that. `CanFloat` is always false on Android and iOS.
+
+## Members
+
+| Public member | Default / contract |
+| --- | --- |
+| Root | A DockGroup, a DockSplit or null (empty, shows `EmptyText`) |
+| MainLayout / IsFloating / FloatingWindow / FloatingLayouts | The main layout and its floating windows' layouts |
+| Groups / Panels / AllPanels / ClosedPanels / ActivePanel | Tree order; AllPanels includes floating windows |
+| DropMode / ZoneFraction / CanFloat / TearOffOnLeave | GuidesAndZones / 0.3 / true / true |
+| GuideSize / GuideSpacing / EdgeGuideMargin / MinimumDockSize | 34 / 4 / 14 / 60 |
+| GuideBackground / GuideHotBackground / GuideBorderColor / GuideGlyphColor | Guide button colors |
+| PreviewColor / PreviewBorderColor | Translucent blue fill and border |
+| ShowDragGhost / GhostBackground / GhostTextStyle | true / dark pill / 12 px white |
+| EmptyText / FloatingWindowBackground | "Drag panels here" / RGB(246,247,250) |
+
+| Method | What it does |
+| --- | --- |
+| `Dock(panel, position, relativeTo, size)` | Moves a panel: Center adds it as a tab of `relativeTo` (or the active group, else the documents group, else the largest); other positions put it in a new group beside `relativeTo`, or at the layout's edge |
+| `Close(panel)` / `Show(panel)` | Closes (cancellable) and keeps it in `ClosedPanels`; Show puts it back where it was, or at its default position |
+| `Float(panel, screenBounds)` / `DockBack(panel)` | Floats a panel in its own window; docks a floating panel back |
+| `SaveLayout()` / `RestoreLayout(json, resolvePanel)` | JSON with split sizes, groups, selected tabs, floating windows and closed panels. Panels are matched by `Id`; `resolvePanel` creates missing ones |
+| `GetDropTarget(windowPoint, panel)` / `FindPanel(id)` | Drop target lookup and panel lookup |
+| `IsDragging` / `CurrentDropTarget` | Static drag state |
+
+Events: `LayoutChanged`, `PanelDocked`, `PanelFloated`, `PanelClosed`, `ActivePanelChanged`, `DragStarting`, `GroupCreated` (style new groups without subclassing) and `FloatingWindowOpened`.
+
+## Customizing
+
+Override `CreateGroup`, `CreateSplit`, `CreateFloatingLayout` or `CreateFloatingWindow` to use your own subclasses or chrome, and `DrawGuide`, `DrawDropPreview`, `DrawInsertCaret` or `DrawDragGhost` for a different look. `CompassRect` and `EdgeGuideRect` give the guide positions.
+
+The [docking demo](../../samples/Swealium.Sample/DockDemo.cs) (`--dock-demo`) is a complete IDE-style workspace with View and Layout menus.

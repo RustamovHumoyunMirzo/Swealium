@@ -45,7 +45,7 @@ public sealed class AccessibilityHost
             if(secret)state|=AccessibilityState.Protected;
             if(widget is CheckBox{CheckState:CheckState.Indeterminate})state|=AccessibilityState.Mixed;
             state|=widget.DefaultAccessibilityState;
-            string text=widget switch{Button b=>b.Text,CheckBox c=>c.Text,RadioButton r=>r.Text,ToggleSwitch s=>s.Text,ProgressView p=>p.Label,Text t=>t.Markup==TextMarkup.Html?string.Concat(HtmlText.Parse(t.Content,t.Style).Select(r=>r.Text)):t.Content,_=>""};
+            string text=widget switch{Button b=>b.Text,CheckBox c=>c.Text,RadioButton r=>r.Text,ToggleSwitch s=>s.Text,ProgressView p=>p.Label,DockPanel d=>d.Title,Text t=>t.Markup==TextMarkup.Html?string.Concat(HtmlText.Parse(t.Content,t.Style).Select(r=>r.Text)):t.Content,_=>""};
             string name=a.Name??(widget is Text?text:widget.TextEditor is {IsEnabled:true} editor?editor.Placeholder:text);
             string? value=a.ExposeValue&&!secret&&widget.TextEditor is {IsEnabled:true} box?box.Text:a.ExposeValue?widget.DefaultAccessibilityValue:null;
             var selection=widget.TextEditor is {IsEnabled:true} select?select.Selection:default;

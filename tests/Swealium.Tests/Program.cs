@@ -145,6 +145,9 @@ Run("splitter keyboard, focus ring, vertical layout and divider drawing",Swealiu
 Run("progress view values, animation, states and layout",Swealium.Tests.SplitterProgressTests.ProgressViewBehavior);
 Run("progress view bar, ring, segments and indeterminate rendering",Swealium.Tests.SplitterProgressTests.ProgressViewRendering);
 Run("splitter and progress view accessibility",Swealium.Tests.SplitterProgressTests.Accessibility);
+Run("dock layout tree: docking, splitting, closing, showing, saving and restoring",Swealium.Tests.DockingTests.TreeOperations);
+Run("dock drag and drop: zones, guides, tab strips, edges, cancel and tab menu",Swealium.Tests.DockingTests.DragAndDrop);
+Run("dock floating windows: float, dock back, drop, close and show",Swealium.Tests.DockingTests.FloatingWindows);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

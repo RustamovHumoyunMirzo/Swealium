@@ -125,6 +125,6 @@ header.DragStarting += e =>
 
 `SwealiumApplication.WindowAt(screenPoint, except)` finds the window under any screen point, `WindowsInActivationOrder` lists windows front to back by activation (the OS's true stacking order is not portable), and `ActiveWindow` is the focused one. `ScreenBounds`, `PointToScreen` and `PointFromScreen` convert between client and screen coordinates. Wayland does not let applications position windows, so managed moves do nothing there; native Caption regions still work.
 
-Inside a window, a [Splitter](widgets/splitter.md) gives docked panels resizable, collapsible edges, and `GetSizes`/`SetSizes` save the layout.
+Inside a window, a [Splitter](widgets/splitter.md) gives docked panels resizable, collapsible edges, and `GetSizes`/`SetSizes` save the layout. For a complete docking workspace, [DockLayout](widgets/dock-layout.md) builds on these moves: its floating windows use a managed `TitleBar`, so dragging one shows drop guides in the window under the pointer.
 
 `WindowOptions.StartupLocation` places a new window at the screen center or centered over its owner; dialogs opened with `ShowDialog` center over their owner by default. Run `dotnet run --project samples/Swealium.Sample -c Release -- --window-demo` for a borderless window with a title bar, menus in it, and a panel that tears off and docks back.

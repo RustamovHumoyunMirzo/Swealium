@@ -638,6 +638,10 @@ public class TabControl : Container
             }
         }
     }
+    /// <summary>Forgets the press in progress, so a subclass can take the drag over (docking tears a tab out this way).</summary>
+    internal void CancelPointerPress() { pressPointer = null; pressedTab = -1; pressedPart = Part.None; reordering = false; }
+    /// <summary>True while a tab press is reordering tabs.</summary>
+    internal bool IsReordering => reordering;
     private void Reorder(float main)
     {
         int from = pressedTab;

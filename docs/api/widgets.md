@@ -528,6 +528,49 @@ Concrete subclassable Container: resizable panes. Guide: [Splitter widget page](
 
 Dividers are focusable children between the panes, with the Separator role, a percentage value, SetValue and Invoke.
 
+## DockLayout
+
+Concrete subclassable Container: the root of a docking workspace. Guide: [DockLayout widget page](../widgets/dock-layout.md).
+
+| Member | Contract |
+| --- | --- |
+| Root | A DockGroup, a DockSplit or null, else ArgumentException |
+| Dock(panel, position, relativeTo, size) | Null panel throws ArgumentNullException; an undefined position or a non-finite or non-positive size ArgumentOutOfRangeException; a group of another layout ArgumentException |
+| Close(panel) | False when the panel is not open or its Closing cancels |
+| Float(panel, screenBounds) | False when floating is off (always on Android and iOS), the panel cannot float, or the layout is not in a window |
+| RestoreLayout(json, resolvePanel) | Malformed JSON or a non-object throws JsonException. Unknown Ids are skipped; unused open panels are closed |
+| DropMode | Undefined values throw ArgumentOutOfRangeException. ZoneFraction is in (0, 0.5]. Guide sizes and MinimumDockSize > 0, spacing and margin ≥ 0 |
+| Events | UI-thread, raised on the main layout. DragStarting can cancel |
+| CreateGroup / CreateSplit / CreateFloatingLayout / CreateFloatingWindow / DrawGuide / DrawDropPreview / DrawInsertCaret / DrawDragGhost | Protected virtual |
+
+The Group accessibility role.
+
+## DockPanel
+
+Concrete subclassable Container: one dockable panel. Guide: [DockPanel widget page](../widgets/dock-panel.md).
+
+| Member | Contract |
+| --- | --- |
+| Title | Non-null. Id defaults to Title and cannot be empty |
+| DefaultPosition / DefaultSize | Undefined positions throw ArgumentOutOfRangeException; size finite and > 0 |
+| Closing / Closed | UI-thread events; Closing can cancel |
+
+Accessibility role Group, named by Title.
+
+## DockGroup
+
+Concrete subclassable TabControl: the tabs of dock panels. Guide: [DockGroup widget page](../widgets/dock-group.md).
+
+| Member | Contract |
+| --- | --- |
+| Panels | DockPanelCollection: null throws ArgumentNullException; a panel in another group throws InvalidOperationException |
+| DragThreshold | Finite, ≥ 0. EmptyText non-null |
+| TabMenuOpening / BuildTabMenu | Cancelable event; protected virtual menu builder |
+
+## DockSplit
+
+Concrete subclassable Splitter with docking defaults. Guide: [DockSplit widget page](../widgets/dock-split.md). Same contracts as Splitter.
+
 ## ProgressView
 
 Concrete subclassable Widget: bar or ring progress. Guide: [ProgressView widget page](../widgets/progress-view.md).
