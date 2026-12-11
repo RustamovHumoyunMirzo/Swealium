@@ -138,6 +138,11 @@ internal static partial class Sdl
         if (!success) throw new InvalidOperationException($"SDL3: {Marshal.PtrToStringUTF8(SDL_GetError())}");
     }
     internal static nint Check(nint handle) { Check(handle != 0); return handle; }
+    /// <summary>
+    /// For requests the window manager may refuse or not support (moving, raising, maximizing on Wayland or in
+    /// headless sessions): a refusal is not an error, so it is ignored instead of thrown.
+    /// </summary>
+    internal static void Request(bool success) { }
 }
 
 

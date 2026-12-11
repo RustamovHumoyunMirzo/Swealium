@@ -91,6 +91,15 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
 - **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu`, `MenuItem`, `ProgressBar` and `Separator` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
 - `--picker-demo`, `--data-demo`, `--tab-demo`, `--menu-demo`, `--window-demo` and `--splitter-demo` samples, smoke-tested in CI.
 
+### Changed
+
+- Text editing: Ctrl+Backspace and Ctrl+Delete delete a word, and undo groups consecutive typing per word and runs of Backspace or Delete instead of undoing one character at a time.
+
+### Fixed
+
+- Maximizing, minimizing, restoring, raising, flashing, centering or moving a window no longer throws when the window manager refuses or does not support the request (as on Wayland and headless sessions). Double-clicking a `TitleBar` there no longer crashes.
+- A vertical mouse wheel over a single-line `TextBox` whose text overflows now scrolls the page instead of scrolling the field sideways and swallowing the wheel.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

@@ -35,6 +35,13 @@ public sealed class TextEditor
     private readonly List<State> undo = [], redo = [];
     private IReadOnlyList<string> candidates = Array.Empty<string>();
     private sealed record State(string Text, int Anchor, int Caret);
+    // Consecutive typing, or a run of Backspace or Delete, is one undo step.
+    private enum EditKind { None, Typing, Backspace, Delete }
+    private EditKind lastEdit;
+    private int lastEditCaret;
+    private bool lastTypedSpace;
+    private long lastEditTime;
+    private void EndEditGroup() => lastEdit = EditKind.None;
     private readonly Widget owner;
     private bool enabled=true;
     internal bool PreserveText {get;set;}
@@ -188,7 +195,7 @@ public sealed class TextEditor
     {
         if (start < 0 || length < 0 || start > text.Length - length) throw new ArgumentOutOfRangeException(nameof(start));
         dragging=false;selectionPointer=null;
-        CancelComposition(); anchor = Snap(start); caret = Snap(start + length); alternate = false; ResetCaret();
+        CancelComposition(); EndEditGroup(); anchor = Snap(start); caret = Snap(start + length); alternate = false; ResetCaret();
     }
     public void SelectAll()
     {
@@ -221,16 +228,30 @@ public sealed class TextEditor
     private void Restore(List<State> source, List<State> destination)
     {
         if (IsReadOnly || source.Count == 0) return;
-        CancelComposition(); destination.Add(new(text, anchor, caret));
+        CancelComposition(); EndEditGroup(); destination.Add(new(text, anchor, caret));
         State state = source[^1]; source.RemoveAt(source.Count - 1);
         text = state.Text; anchor = state.Anchor; caret = state.Caret; Changed();
     }
-    private void Replace(int start, int length, string value)
+    private void Replace(int start, int length, string value, EditKind kind = EditKind.None)
     {
         if (length == 0 && value.Length == 0) return;
-        undo.Add(new(text, anchor, caret)); if (undo.Count > 100) undo.RemoveAt(0); redo.Clear();
+        bool space = value.Length > 0 && char.IsWhiteSpace(value[0]);
+        bool continues = kind != EditKind.None && kind == lastEdit && undo.Count > 0 && anchor == caret
+            && Stopwatch.GetElapsedTime(lastEditTime).TotalSeconds < 2
+            && kind switch
+            {
+                // Typing continues at the caret; a space after a word starts a new step, as in most editors.
+                EditKind.Typing => length == 0 && start == lastEditCaret && !(space && !lastTypedSpace),
+                EditKind.Backspace => start + length == lastEditCaret,
+                _ => start == lastEditCaret,
+            };
+        if (!continues) { undo.Add(new(text, anchor, caret)); if (undo.Count > 100) undo.RemoveAt(0); }
+        redo.Clear();
         text = text.Remove(start, length).Insert(start, value);
-        caret = anchor = Snap(start + value.Length, forward: true); alternate = false; Changed();
+        caret = anchor = Snap(start + value.Length, forward: true); alternate = false;
+        lastEdit = kind; lastEditCaret = caret; lastEditTime = Stopwatch.GetTimestamp();
+        if (kind == EditKind.Typing) lastTypedSpace = space;
+        Changed();
     }
     private string Normalize(string value)
     {
@@ -391,7 +412,9 @@ public sealed class TextEditor
             if(LockReadOnly)return;
             using var layout=Layout(ContentBounds.Width);
             float x=e.WheelDelta.X,y=e.WheelDelta.Y;
-            if (e.Modifiers.HasFlag(KeyModifiers.Shift)||!Multiline) {if (x==0) x=y;y=0;}
+            // Shift+wheel scrolls sideways. A plain vertical wheel over a single-line field is left for the page to scroll.
+            if (e.Modifiers.HasFlag(KeyModifiers.Shift)) {if (x==0) x=y;y=0;}
+            else if (!Multiline) y=0;
             float nextX=Math.Clamp(scrollX-x*Style.FontSize*3,0,Math.Max(0,layout.Size.Width+1-ContentBounds.Width));
             float nextY=Math.Clamp(scrollY-y*Style.FontSize*3,0,Math.Max(0,layout.Size.Height-ContentBounds.Height));
             if (nextX!=scrollX||nextY!=scrollY) {scrollX=nextX;scrollY=nextY;e.Handled=true;}
@@ -413,7 +436,7 @@ public sealed class TextEditor
     {
         using var layout = Layout(ContentBounds.Width);
         var hit = layout.HitTest(new(point.X - ContentBounds.X + scrollX, point.Y - ContentBounds.Y - VerticalOffset(layout) + scrollY));
-        caret = Snap(hit.Index); alternate = hit.Alternate; if (!extend) anchor = caret; ResetCaret();
+        EndEditGroup(); caret = Snap(hit.Index); alternate = hit.Alternate; if (!extend) anchor = caret; ResetCaret();
     }
     internal void ProcessText(TextInputEvent e)
     {
@@ -424,7 +447,13 @@ public sealed class TextEditor
             ClearComposition(false);
             if (Accept(start, length, Normalize(e.Text)) is { } accepted) Replace(start, length, accepted);
         }
-        else ReplaceSelection(e.Text);
+        else if (IsEnabled && !IsReadOnly)
+        {
+            CancelComposition();
+            var selection = Selection;
+            if (Accept(selection.Start, selection.Length, Normalize(e.Text)) is { } accepted)
+                Replace(selection.Start, selection.Length, accepted, selection.Length == 0 ? EditKind.Typing : EditKind.None);
+        }
         e.Handled = true;
     }
     internal void ProcessComposition(TextCompositionEvent e)
@@ -472,8 +501,23 @@ public sealed class TextEditor
                 if (!IsReadOnly)
                 {
                     if (Selection.Length > 0) ReplaceSelection("");
-                    else if (e.Key == Key.Backspace) { int start = Previous(caret); Replace(start, caret-start, ""); }
-                    else Replace(caret, Next(caret)-caret, "");
+                    else if (command)
+                    {
+                        // Ctrl+Backspace / Ctrl+Delete remove a word; in a masked field, everything before or after
+                        // the caret, so word boundaries are not revealed.
+                        int edge;
+                        if (IsMasked) edge = e.Key == Key.Backspace ? 0 : text.Length;
+                        else
+                        {
+                            using var words = Layout(ContentBounds.Width);
+                            var positions = words.NativeBlock.WordBoundaryIndicies.Select(words.FromCodePoint).Distinct().ToArray();
+                            edge = e.Key == Key.Backspace ? positions.LastOrDefault(i => i < caret) : positions.FirstOrDefault(i => i > caret, text.Length);
+                        }
+                        edge = Snap(edge, forward: e.Key == Key.Delete);
+                        if (e.Key == Key.Backspace) Replace(edge, caret - edge, ""); else Replace(caret, edge - caret, "");
+                    }
+                    else if (e.Key == Key.Backspace) { int start = Previous(caret); Replace(start, caret-start, "", EditKind.Backspace); }
+                    else Replace(caret, Next(caret)-caret, "", EditKind.Delete);
                 }
                 break;
             case Key.Enter:
@@ -556,7 +600,7 @@ public sealed class TextEditor
         if (positions.Length > 0) { alternate = positions[0].Position.Alternate; return positions[0].Position.Index; }
         alternate = false; return right ? Next(caret) : Previous(caret);
     }
-    private void Move(int target, bool extend) { caret = Snap(target); if (!extend) anchor = caret; ResetCaret(); }
+    private void Move(int target, bool extend) { EndEditGroup(); caret = Snap(target); if (!extend) anchor = caret; ResetCaret(); }
 
     // Candidate events are informational: the operating system owns conversion/selection/commit.
     public void DrawCandidates(DrawingContext context, Size viewport)

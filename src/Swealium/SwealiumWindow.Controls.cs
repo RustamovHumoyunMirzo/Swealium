@@ -38,7 +38,7 @@ public partial class SwealiumWindow
     public WindowPosition Position
     {
         get { VerifyAccess(); Sdl.Check(Sdl.SDL_GetWindowPosition(window, out int x, out int y)); return new(x, y); }
-        set { VerifyAccess(); Sdl.Check(Sdl.SDL_SetWindowPosition(window, value.X, value.Y)); }
+        set { VerifyAccess(); Sdl.Request(Sdl.SDL_SetWindowPosition(window, value.X, value.Y)); }
     }
     /// <summary>Logical client size. Setters request a native size; the OS may adjust it.</summary>
     public WindowSize Size
@@ -184,22 +184,22 @@ public partial class SwealiumWindow
         VerifyAccess();
         if (IsInputBlocked) throw new InvalidOperationException("Activate the active modal dialog instead of its blocked owner.");
         Show();
-        Sdl.Check(Sdl.SDL_RaiseWindow(window));
+        Sdl.Request(Sdl.SDL_RaiseWindow(window));
     }
-    public void Center() { VerifyAccess(); Sdl.Check(Sdl.SDL_SetWindowPosition(window, 0x2fff0000, 0x2fff0000)); }
-    public void Minimize() { VerifyAccess(); Sdl.Check(Sdl.SDL_MinimizeWindow(window)); }
-    public void Maximize() { VerifyAccess(); Sdl.Check(Sdl.SDL_MaximizeWindow(window)); }
+    public void Center() { VerifyAccess(); Sdl.Request(Sdl.SDL_SetWindowPosition(window, 0x2fff0000, 0x2fff0000)); }
+    public void Minimize() { VerifyAccess(); Sdl.Request(Sdl.SDL_MinimizeWindow(window)); }
+    public void Maximize() { VerifyAccess(); Sdl.Request(Sdl.SDL_MaximizeWindow(window)); }
     public void Restore()
     {
         VerifyAccess();
         if (IsFullscreen) IsFullscreen = false;
-        Sdl.Check(Sdl.SDL_RestoreWindow(window));
+        Sdl.Request(Sdl.SDL_RestoreWindow(window));
     }
     public void RequestAttention(WindowAttention attention = WindowAttention.Briefly)
     {
         VerifyAccess();
         if (!Enum.IsDefined(attention)) throw new ArgumentOutOfRangeException(nameof(attention));
-        Sdl.Check(Sdl.SDL_FlashWindow(window, (int)attention));
+        Sdl.Request(Sdl.SDL_FlashWindow(window, (int)attention));
     }
     private static void ValidateWindowSize(WindowSize size, bool allowZero = false)
     {
