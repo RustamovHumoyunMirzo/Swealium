@@ -115,6 +115,13 @@ Run("pixel swap chain present modes",Swealium.Tests.RenderSurfaceTests.SwapChain
 Run("render surface shared textures",Swealium.Tests.RenderSurfaceTests.SharedTextureFallback);
 Run("render surface C API",Swealium.Tests.RenderSurfaceTests.NativeApi);
 Run("render surface in a window",Swealium.Tests.RenderSurfaceTests.WindowIntegration);
+Run("popups: placement, flipping, light dismiss, focus and rendering",Swealium.Tests.PickerTests.PopupBehavior);
+Run("slider values, snapping, keyboard, dragging, ticks and value bubble",Swealium.Tests.PickerTests.SliderBehavior);
+Run("combo box selection, drop-down list, keyboard, type-ahead and scrolling",Swealium.Tests.PickerTests.ComboBoxBehavior);
+Run("color HSV and hex conversions",Swealium.Tests.PickerTests.ColorConversions);
+Run("color picker spectrum, channels, hex entry and swatches",Swealium.Tests.PickerTests.ColorPickerBehavior);
+Run("date picker calendar, navigation, views, limits and culture",Swealium.Tests.PickerTests.DatePickerBehavior);
+Run("slider, combo box, date and color picker accessibility",Swealium.Tests.PickerTests.Accessibility);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

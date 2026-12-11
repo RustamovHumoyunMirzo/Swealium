@@ -19,6 +19,27 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
 - Fallbacks instead of failures on software-rendered windows or mismatched backends, reported through `Status`, `StatusMessage` and `StatusChanged`.
 - `--render-surface-demo` sample, smoke-tested in CI. CI also compiles the C header as C11 and C++11.
 - [Render surfaces guide](docs/render-surfaces.md) and [RenderSurface](docs/widgets/render-surface.md) widget page.
+- **Slider**: horizontal or vertical, optionally reversed. It supports steps, small and large changes, tick marks (beside the track or inline) with optional snapping, move-to-point or paging track presses, an opt-in mouse wheel, and a value bubble while dragging. Track, fill, thumb and ticks are all styleable.
+- **ComboBox**: a drop-down list for any items, with an item formatter, disabled items and placeholder text.
+  - **Keyboard:** WinUI-style, with type-ahead letter search.
+  - **Pointer:** hover highlight; long lists scroll with the wheel or a touch drag.
+  - **Customization:** colors, sizes, shadow and placement, and a `DrawItem` override for custom item visuals.
+- **ColorPicker**, built from public, reusable parts:
+  - a saturation/brightness `ColorSpectrum`
+  - hue and alpha `ColorChannelSlider`s (which also edit saturation, value, red, green or blue)
+  - a preview that can show and restore the previous color
+  - hex entry and optional swatches
+- **DatePicker**: a date field with a visual calendar flyout, unlike the keyboard-driven date input type of `TextBox`.
+  - Month, year and decade views, full keyboard navigation and a Today button.
+  - Min/max dates and blackout dates.
+  - The culture's names, date format and first day of the week.
+- **Popup**: a floating layer next to an anchor widget, drawn above the window and hit-tested first.
+  - Placement flips to the side with more room, and the popup stays inside the window.
+  - Light dismiss on an outside press, Escape or focus loss. A press on the anchor only closes it.
+  - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
+- **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
+- **Accessibility**: `Slider`, `ComboBox`, `List` and `ListItem` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
+- `--picker-demo` sample, smoke-tested in CI.
 
 ## [0.5.0] - 2026-12-10
 

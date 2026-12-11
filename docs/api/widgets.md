@@ -270,3 +270,82 @@ Rendering flow per frame:
 
 Exceptions from Render handlers propagate like other widget drawing exceptions. Accessibility role Image.
 
+## Slider
+
+Concrete subclassable Widget: a range value. Guide, defaults and examples: [Slider widget page](../widgets/slider.md).
+
+| Member | Contract |
+| --- | --- |
+| Minimum / Maximum / Value | Finite doubles; NaN/infinity throw ArgumentOutOfRangeException. Value is clamped and snapped; range changes re-coerce it and may raise ValueChanged |
+| StepFrequency / TickFrequency | Finite, ≥ 0; 0 disables snapping / ticks |
+| SmallChange / LargeChange | Finite, > 0 |
+| Orientation / TickPlacement | Undefined enum values throw ArgumentOutOfRangeException |
+| PreferredLength / TrackThickness / ThumbSize / TickLength | Finite, > 0. ThumbBorderThickness ≥ 0. DisabledOpacity 0–1 |
+| ValueFormatter / ToolTipStyle | Non-null |
+| ValueChanged / DragStarted / DragCompleted | UI-thread events; OnValueChanged(old, new) runs before ValueChanged |
+| TrackBounds / ThumbBounds | Local rectangles; NormalizedValue is 0 when Minimum == Maximum |
+
+Accessibility role Slider; SetValue parses current- then invariant-culture numbers.
+
+## ComboBox
+
+Concrete subclassable Widget: single selection from a drop-down list. Guide: [ComboBox widget page](../widgets/combo-box.md).
+
+| Member | Contract |
+| --- | --- |
+| Items | ObservableCollection<object?>; the selection follows its item through Add/Remove/Move/Replace/Reset |
+| SelectedIndex | −1 to Items.Count − 1; other values throw ArgumentOutOfRangeException |
+| SelectedItem / SelectedText | Assigning an item not in Items selects −1 |
+| ItemText / IsItemEnabled | Non-null formatter / optional filter. A filter that disables the selected item clears the selection |
+| IsDropDownOpen | Opening is ignored when disabled, empty or not in an input tree |
+| ItemHeight / MaxDropDownHeight / ChevronSize | Finite, > 0. BorderThickness ≥ 0. DisabledOpacity 0–1 |
+| DrawItem(context, item, index, bounds, state) / MeasureItem(item, index) | Protected virtual item rendering and sizing; ComboBoxItemState flags Highlighted, Selected, Disabled, InField |
+| SelectionChanged / DropDownOpened / DropDownClosed | UI-thread events with matching protected virtual hooks |
+
+Accessibility role ComboBox, states Expandable/Expanded, actions Invoke and SetValue (case-insensitive item text).
+
+## DatePicker
+
+Concrete subclassable Widget: a date field with a calendar popup. Guide: [DatePicker widget page](../widgets/date-picker.md).
+
+| Member | Contract |
+| --- | --- |
+| SelectedDate | DateOnly?; unselectable dates throw ArgumentOutOfRangeException |
+| MinDate / MaxDate / IsDateBlackedOut | Changing them clears a selected date that is no longer selectable |
+| Culture / FirstDayOfWeek / DateFormat | null = current culture / from culture / non-empty .NET format (invalid formats throw FormatException) |
+| CalendarMode | CalendarViewMode Month, Year, Decade; undefined values throw |
+| DisplayDate | Clamped to MinDate–MaxDate; also sets FocusedDate |
+| CellSize / IconSize | Finite, > 0. BorderThickness ≥ 0. DisabledOpacity 0–1 |
+| SelectedDateChanged / DropDownOpened / DropDownClosed | UI-thread events with matching protected virtual hooks |
+
+The month grid is Gregorian and always shows six weeks. Accessibility role ComboBox with the formatted date as its value; SetValue parses culture or invariant dates.
+
+## ColorPicker
+
+Concrete subclassable Container: color editing from public parts. Guide: [ColorPicker widget page](../widgets/color-picker.md).
+
+| Member | Contract |
+| --- | --- |
+| Color / HsvColor | Kept in sync. Setting a gray Color keeps the current hue. With IsAlphaEnabled false, alpha is forced to 1 |
+| ColorChanged / OnColorChanged(old, new) | ColorChanged fires for any HSV change; the hook only when the 8-bit color changes |
+| Swatches | ObservableCollection<Color>; changes rebuild the swatch row |
+| Spectrum / HueSlider / AlphaSlider / Preview / HexBox | Parts owned by the picker; restyle them but do not remove them from their parents |
+| ColorSpectrum | Widget: Color (HsvColor), ColorChanged, ThumbSize > 0, BorderColor, ThumbCenter, IsDragging |
+| ColorChannelSlider | Widget: Channel (ColorChannel Hue, Saturation, Value, Alpha, Red, Green, Blue), Color, Value (clamped to 0–Maximum; NaN throws), Maximum, TrackHeight, ThumbSize |
+
+## Popup
+
+Plain class (not a Widget) that floats content above an input tree. Guide: [Popup](../widgets/popup.md).
+
+| Member | Contract |
+| --- | --- |
+| Content | Widget with no parent and not a window root, else InvalidOperationException. Replacing it closes the popup |
+| Open(Widget) | ArgumentNullException for null; false when there is no content or the anchor is not in an input tree |
+| Close() / IsOpen / Anchor / Bounds / ActualPlacement | Close is idempotent |
+| Placement | PopupPlacement Bottom, Top, Right, Left; undefined values throw |
+| Spacing / WindowMargin | Finite, ≥ 0. Offset must be finite |
+| MatchAnchorSize / IsLightDismissEnabled | false / true |
+| Opened / Closed(PopupCloseReason) | PopupCloseReason Programmatic, PointerOutside, Escape, FocusLost, AnchorDetached |
+
+`InputManager.OpenPopups` (bottom to top) and `InputManager.CloseAllPopups()`. While open, the content counts as attached to the input tree, so it can take focus and pointer capture. Popups lay out before hit testing and rendering, and are drawn after the window content.
+

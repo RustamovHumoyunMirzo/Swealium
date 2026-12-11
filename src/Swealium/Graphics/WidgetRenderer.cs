@@ -14,6 +14,13 @@ internal static class WidgetRenderer
             foreach (var child in container.Children) if (child.IsVisible && child.Opacity > 0 && ReadsBackdrop(child)) return true;
         return false;
     }
+    /// <summary>Draws the input tree's open popups above its content, bottom to top.</summary>
+    internal static void RenderPopups(SKCanvas canvas, Swealium.Input.InputManager input)
+    {
+        if (input.OpenPopups.Count == 0) return;
+        input.LayoutPopups();
+        foreach (var popup in input.OpenPopups.ToArray()) if (popup.Content is { } content) Render(canvas, content);
+    }
     internal static void Render(SKCanvas canvas, Widget root)
     {
         if (!root.IsVisible || root.Transform.Scale.Width==0 || root.Transform.Scale.Height==0 || root.Opacity==0 || (root.ClipToBounds && (root.ActualWidth <= 0 || root.ActualHeight <= 0))) return;

@@ -47,6 +47,7 @@ public sealed partial class InputManager
             if (value?.Parent is not null) throw new InvalidOperationException("The root cannot have a parent.");
             if (value?.RootOwner is not null) throw new InvalidOperationException("The widget is already another input tree's root.");
             TextSelection.Clear();
+            ClosePopups(_ => true, PopupCloseReason.AnchorDetached);
             Cancel();
             if (root is not null) root.RootOwner = null;
             root = value;
@@ -69,6 +70,7 @@ public sealed partial class InputManager
     {
         if (root is null || CanProcessInput?.Invoke() == false) return null;
         LayoutEngine.EnsureLayout(root);
+        if (popups.Count > 0) { LayoutPopups(); if (HitTestPopups(point) is { } top) return top; }
         return HitTest(root, point);
     }
     private static Widget? HitTest(Widget widget, Point parentPosition)
@@ -89,7 +91,7 @@ public sealed partial class InputManager
     {
         if (widget is null || !widget.IsInteractable) return false;
         while (widget.Parent is not null) widget = widget.Parent;
-        return ReferenceEquals(widget, root);
+        return ReferenceEquals(widget, root) || (popups.Count > 0 && root is not null && IsPopupContent(widget));
     }
     private bool IsPointerEligible(Widget widget)
     {
@@ -110,6 +112,7 @@ public sealed partial class InputManager
         if (widget is not null)
             for (Container? ancestor=widget.Parent;ancestor is not null;ancestor=ancestor.Parent)
                 if (ancestor is ScrollContainer scroll) scroll.BringIntoView(widget);
+        DismissForFocus(widget);
         FocusChanged?.Invoke();
         return true;
     }
@@ -118,6 +121,7 @@ public sealed partial class InputManager
         if (CanProcessInput?.Invoke() == false) { Cancel(); return; }
         TextSelection.Validate(true);
         ValidateDrag();
+        if (popups.Count > 0) ValidatePopups();
         if (FocusedWidget is not null && (!IsAttached(FocusedWidget) || !FocusedWidget.IsFocusable)) Focus(null);
         foreach(var pointer in pointers.Values.ToArray())
         {
@@ -149,6 +153,12 @@ public sealed partial class InputManager
         if(e.Kind==PointerEventKind.Up)state.Buttons&=~ButtonFlag(e.Button);
         e.Buttons=state.Buttons;
         Widget? hit = HitTest(e.WindowPosition);
+        if (e.Kind == PointerEventKind.Down && popups.Count > 0 && DismissForPress(hit))
+        {
+            // The press closed the anchor's own popup; do not let it reopen it.
+            UpdateHover(state, HitTest(e.WindowPosition));
+            return;
+        }
         UpdateHover(state,hit);
         Widget? target = state.Captured ?? hit;
         if (e.Kind == PointerEventKind.Down && e.Button == PointerButton.Primary)
@@ -158,7 +168,8 @@ public sealed partial class InputManager
             target = hit;
             Widget? focusTarget = hit;
             while (focusTarget is not null && !focusTarget.IsFocusable) focusTarget = focusTarget.Parent;
-            if(e.IsPrimary)Focus(focusTarget);
+            // Pressing non-focusable popup content (such as a list item) keeps focus on the popup's owner.
+            if(e.IsPrimary&&!(focusTarget is null&&PopupOf(hit) is not null))Focus(focusTarget);
         }
         Widget? pressed = state.Pressed;
         bool release = e.Kind == PointerEventKind.Up && e.Button == PointerButton.Primary;
@@ -185,6 +196,11 @@ public sealed partial class InputManager
             if (Modifier(e.Key) != KeyModifiers.None) UpdateDragTarget(dragging, dragging.Position, Modifiers);
         }
         if (FocusedWidget is { } focused) Route(focused, e, widget => widget.RaiseKey(e));
+        if (!e.Handled && e.IsDown && e.Key == Key.Escape && popups.Count > 0 && popups[^1].IsLightDismissEnabled)
+        {
+            popups[^1].Close(PopupCloseReason.Escape);
+            e.Handled = true;
+        }
         bool command=(e.Modifiers&(KeyModifiers.Control|KeyModifiers.Super))!=0&&!e.Modifiers.HasFlag(KeyModifiers.Alt);
         if(!e.Handled&&e.IsDown&&command&&e.Key==Key.C&&TextSelection.SelectedText.Length>0){TextSelection.Copy();e.Handled=true;}
         if (!e.Handled && e.IsDown && !e.IsRepeat && e.Key == Key.Tab)
@@ -296,7 +312,7 @@ public sealed partial class InputManager
         ChangeCapture(pointer,null,true);UpdateHover(pointer,null);pointers.Remove(id);
     }
     /// <summary>Release capture, hover, and keyboard focus after window deactivation or root replacement.</summary>
-    public void Cancel() {ClearExternal();heldModifiers.Clear();Modifiers=KeyModifiers.None;foreach(var id in pointers.Keys.ToArray())CancelPointer(id);Focus(null);}
+    public void Cancel() {ClosePopups(popup=>popup.IsLightDismissEnabled,PopupCloseReason.FocusLost);ClearExternal();heldModifiers.Clear();Modifiers=KeyModifiers.None;foreach(var id in pointers.Keys.ToArray())CancelPointer(id);Focus(null);}
     private static PointerButtons ButtonFlag(PointerButton button)=>button switch
     {PointerButton.Primary=>PointerButtons.Primary,PointerButton.Middle=>PointerButtons.Middle,PointerButton.Secondary=>PointerButtons.Secondary,PointerButton.Back=>PointerButtons.Back,PointerButton.Forward=>PointerButtons.Forward,_=>PointerButtons.None};
     private static KeyModifiers Modifier(Key key)=>key switch

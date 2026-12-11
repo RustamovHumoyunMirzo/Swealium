@@ -31,6 +31,7 @@ Documentation for **0.6.0 / .NET 10**. This describes the implemented API in thi
 | [Transforms and overscroll](transforms-and-overscroll.md) | Translate/scale/rotate, inverse input mapping, scroll chaining and containment |
 | [Pointer consumption and outlines](pointers-and-outlines.md) | Ghost overlays, capture cleanup, uniform styled outlines, clipping and offset |
 | [DrawingCanvas and large data](widgets/drawing-canvas.md) | Immediate-mode surface, 100K+ point batches and cached plot detail |
+| [Popups](widgets/popup.md) | Floating layers next to an anchor: placement, flipping, light dismiss and focus |
 | [Render surfaces and native rendering](render-surfaces.md) | RenderTexture, RenderSurface modes, pixel buffers from any thread, shared GPU textures, fallbacks and the C API |
 | [Drawing](drawing.md) | Logical units, frame-scoped context, shapes, text, radii, DPI |
 | [Images and vectors](images-and-vectors.md) | Raster formats, Bitmap, offscreen drawing, SVG/SVGZ, paths, scaling, ownership |

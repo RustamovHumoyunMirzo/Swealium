@@ -26,6 +26,7 @@ public sealed class AccessibilityHost
         if(!Window.IsVisible||Window.IsMinimized)windowState|=AccessibilityState.Offscreen;
         nodes.Add(new(0,null,AccessibilityRole.Window,Window.Title,"","","",viewport,viewport,windowState,AccessibilityActions.None,null,0,0,AccessibilityLiveRegion.Off));
         if(Window.Content is {} content)Visit(content,0,viewport,available);
+        if(Window.Input.OpenPopups.Count>0){Window.Input.LayoutPopups();foreach(var popup in Window.Input.OpenPopups)if(popup.Content is {} floating)Visit(floating,0,viewport,available);}
         return new(Window.Id,++revision,Array.AsReadOnly(nodes.ToArray()));
         void Visit(Widget widget,long parent,Rect clip,bool enabled)
         {
@@ -43,11 +44,12 @@ public sealed class AccessibilityHost
             bool secret=widget.TextEditor is {IsEnabled:true} secretEditor&&Swealium.Input.TextInputRules.IsPassword(secretEditor.InputType);
             if(secret)state|=AccessibilityState.Protected;
             if(widget is CheckBox{CheckState:CheckState.Indeterminate})state|=AccessibilityState.Mixed;
+            state|=widget.DefaultAccessibilityState;
             string text=widget switch{Button b=>b.Text,CheckBox c=>c.Text,RadioButton r=>r.Text,ToggleSwitch s=>s.Text,Text t=>t.Markup==TextMarkup.Html?string.Concat(HtmlText.Parse(t.Content,t.Style).Select(r=>r.Text)):t.Content,_=>""};
             string name=a.Name??(widget is Text?text:widget.TextEditor is {IsEnabled:true} editor?editor.Placeholder:text);
-            string? value=a.ExposeValue&&!secret&&widget.TextEditor is {IsEnabled:true} box?box.Text:null;
+            string? value=a.ExposeValue&&!secret&&widget.TextEditor is {IsEnabled:true} box?box.Text:a.ExposeValue?widget.DefaultAccessibilityValue:null;
             var selection=widget.TextEditor is {IsEnabled:true} select?select.Selection:default;
-            var role=a.Role==AccessibilityRole.Automatic?widget switch{Button=>AccessibilityRole.Button,CheckBox=>AccessibilityRole.CheckBox,RadioButton=>AccessibilityRole.RadioButton,ToggleSwitch=>AccessibilityRole.Switch,Text=>AccessibilityRole.Text,TextBox=>AccessibilityRole.TextBox,Image or VectorGraphics or RenderSurface=>AccessibilityRole.Image,ScrollContainer=>AccessibilityRole.ScrollArea,Container=>AccessibilityRole.Group,_ when widget.TextEditor is {IsEnabled:true}=>AccessibilityRole.TextBox,_=>AccessibilityRole.Custom}:a.Role;
+            var role=a.Role==AccessibilityRole.Automatic&&widget.DefaultAccessibilityRole!=AccessibilityRole.Automatic?widget.DefaultAccessibilityRole:a.Role==AccessibilityRole.Automatic?widget switch{Button=>AccessibilityRole.Button,CheckBox=>AccessibilityRole.CheckBox,RadioButton=>AccessibilityRole.RadioButton,ToggleSwitch=>AccessibilityRole.Switch,Text=>AccessibilityRole.Text,TextBox=>AccessibilityRole.TextBox,Image or VectorGraphics or RenderSurface=>AccessibilityRole.Image,ScrollContainer=>AccessibilityRole.ScrollArea,Container=>AccessibilityRole.Group,_ when widget.TextEditor is {IsEnabled:true}=>AccessibilityRole.TextBox,_=>AccessibilityRole.Custom}:a.Role;
             var actions=Actions(widget);
             nodes.Add(new(widget.SemanticId,parent,role,name,a.Description??"",a.AutomationId??"",a.HelpText??"",bounds,visible,state,actions,value,
                 a.ExposeValue&&!secret?selection.Start:0,a.ExposeValue&&!secret?selection.Length:0,a.LiveRegion));widgets.Add(widget.SemanticId,widget);
@@ -67,13 +69,15 @@ public sealed class AccessibilityHost
         if(widget is Button or CheckBox or RadioButton or ToggleSwitch)actions|=AccessibilityActions.Invoke;
         if(widget.TextEditor is {IsEnabled:true} box){actions|=AccessibilityActions.SetSelection;if(!box.IsReadOnly)actions|=AccessibilityActions.SetValue;}
         if(widget is ScrollContainer)actions|=AccessibilityActions.ScrollBy;
-        return actions;
+        return actions|widget.DefaultAccessibilityActions;
     }
     public AccessibilityNode? HitTest(Point point)
     {
         if(!float.IsFinite(point.X)||!float.IsFinite(point.Y))throw new ArgumentOutOfRangeException(nameof(point));
         var snapshot=CaptureSnapshot();if(!Window.IsVisible||Window.IsMinimized)return null;
-        Widget? hit=Window.Content is {} content?Find(content,point):null;
+        Widget? hit=null;
+        for(int i=Window.Input.OpenPopups.Count-1;i>=0&&hit is null;i--)if(Window.Input.OpenPopups[i].Content is {} floating)hit=Find(floating,point);
+        hit??=Window.Content is {} content?Find(content,point):null;
         return hit is not null?snapshot.Nodes.FirstOrDefault(n=>n.Id==hit.SemanticId):snapshot.Nodes.FirstOrDefault(n=>n.Id==0&&n.Bounds.Contains(point));
         static Widget? Find(Widget widget,Point parentPoint)
         {

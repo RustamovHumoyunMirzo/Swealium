@@ -128,3 +128,16 @@ C-compatible structs, matching `native/include/swealium_render_surface.h` (64-bi
 
 Enums: GraphicsBackend Software=0, OpenGL=1, Vulkan=2, Metal=3, Direct3D=4; RenderPixelFormat Rgba8888=0, Bgra8888=1; RenderAlphaMode Premultiplied=0, Unpremultiplied=1, Opaque=2; SurfaceOrigin TopLeft=0, BottomLeft=1; RenderSurfaceResult Ok=0, NotReady=1, InvalidHandle=-1, InvalidArgument=-2, WrongMode=-3, Timeout=-4, NotSupported=-5, InvalidState=-6.
 
+## Color, HSV and hex
+
+`Color` adds HSV and CSS hex conversions:
+
+| Member | Contract |
+| --- | --- |
+| Color.FromHsv(hue, saturation, value, alpha = 255) | Hue in degrees (wrapped), saturation and value clamped to 0–1 |
+| color.ToHsv(fallbackHue = 0) | HsvColor; grays, black and white use fallbackHue |
+| color.ToHex(includeAlpha = false) | "#RRGGBB" or "#RRGGBBAA" (uppercase, CSS order) |
+| Color.TryParseHex(text, out color) / Color.ParseHex(text) | #RGB, #RGBA, #RRGGBB, #RRGGBBAA, with or without #, trimmed, any case. ParseHex throws FormatException |
+
+`public readonly record struct HsvColor(float hue, float saturation, float value, float alpha = 1)`: Hue (0 ≤ h < 360, wrapped), Saturation, Value and Alpha (clamped to 0–1). Non-finite arguments throw ArgumentOutOfRangeException. WithHue/WithSaturation/WithValue/WithAlpha, ToColor() (rounded), FromColor(Color), and an implicit conversion to Color. It keeps the hue of gray colors, which an 8-bit Color cannot.
+

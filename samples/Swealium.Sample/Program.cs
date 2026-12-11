@@ -282,6 +282,11 @@ if(args.Contains("--mobile-demo"))
     });
     return;
 }
+if(args.Contains("--picker-demo"))
+{
+    PickerDemo.Run(smokeTest);
+    return;
+}
 if(args.Contains("--render-surface-demo"))
 {
     RenderSurfaceDemo.Run(smokeTest);

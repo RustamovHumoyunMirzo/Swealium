@@ -181,10 +181,9 @@ internal static class ToggleVisuals
     }
 
     /// <summary>Fills a border-colored shape, then the inner fill inset by a 1.5-unit border.</summary>
-    internal static void Indicator(DrawingContext context, Rect box, CornerRadii radii, Color border, Color fill)
+    internal static void Indicator(DrawingContext context, Rect box, CornerRadii radii, Color border, Color fill, float thickness = 1.5f)
     {
         context.FillRectangle(box, border, radii);
-        const float thickness = 1.5f;
         if (box.Width <= thickness * 2 || box.Height <= thickness * 2 || border == fill) return;
         var inner = new Rect(box.X + thickness, box.Y + thickness, box.Width - thickness * 2, box.Height - thickness * 2);
         context.FillRectangle(inner, fill, new CornerRadii(

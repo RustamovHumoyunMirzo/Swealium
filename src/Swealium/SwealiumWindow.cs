@@ -256,6 +256,7 @@ public partial class SwealiumWindow : IDisposable
                 try { OnPaint(context, ClientSize); }
                 finally { context.End(); }
                 if (Content is { } root) WidgetRenderer.Render(canvas, root);
+                WidgetRenderer.RenderPopups(canvas, Input);
                 if (Input.FocusedWidget?.TextEditor is {IsEnabled:true} editor)
                 {
                     var overlay = new SkiaDrawingContext(canvas);

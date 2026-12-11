@@ -16,6 +16,12 @@ Every exported widget is documented here, including the abstract base. Each page
 | [CheckBox](check-box.md) | Widget | Two- or three-state toggle with caption, Space activation and checked/mixed semantics |
 | [RadioButton](radio-button.md) | Widget | Mutually exclusive options grouped by parent or name, arrow-key navigation, one Tab stop per group |
 | [ToggleSwitch](toggle-switch.md) | Widget | Animated on/off switch with a draggable thumb, customizable track and thumb, and switch semantics |
+| [Slider](slider.md) | Widget | Range value with a draggable thumb, steps, ticks, vertical/reversed layouts and a value bubble |
+| [ComboBox](combo-box.md) | Widget | Drop-down list in a popup with keyboard navigation, type-ahead, disabled items and custom item drawing |
+| [DatePicker](date-picker.md) | Widget | Date field with a calendar flyout: month/year/decade views, limits, blackout dates and culture-aware names |
+| [ColorPicker](color-picker.md) | Container | Saturation/brightness spectrum, hue and alpha sliders, hex entry, preview and swatches |
+| [ColorSpectrum](color-spectrum.md) | Widget | The color picker's saturation/brightness area, usable on its own |
+| [ColorChannelSlider](color-channel-slider.md) | Widget | One-channel color slider (hue, saturation, value, alpha, red, green or blue) with a gradient track |
 | [Text](text.md) | Widget | Shaped paragraphs, bidi, wrapping, styled HTML text |
 | [TextBox](text-box.md) | Widget | Plain-text editing, selection, clipboard, history, preedit and candidates; input types, password masking, mobile keyboard options and a number spinner |
 | [DrawingCanvas](drawing-canvas.md) | Widget | Immediate-mode drawing callbacks, reusable large batches and automatic dense-plot detail |
@@ -23,7 +29,7 @@ Every exported widget is documented here, including the abstract base. Each page
 | [Image](image.md) | Widget | Raster bitmaps, cropping, interpolation, aspect-preserving scaling |
 | [VectorGraphics](vector-graphics.md) | Widget | Static SVG/SVGZ and recorded vector display |
 
-WidgetCollection, GridTrack/Collection, ScrollBarStyle/Info, and layout enums are supporting APIs rather than widgets. Their contracts are linked from the relevant pages. The API generator verifies that every exported Widget subclass has a page here, preventing undocumented widget additions.
+[Popup](popup.md) floats a widget above the window next to an anchor, with light dismiss; ComboBox, DatePicker and the Slider value bubble use it. WidgetCollection, GridTrack/Collection, ScrollBarStyle/Info, and layout enums are supporting APIs rather than widgets. Their contracts are linked from the relevant pages. The API generator verifies that every exported Widget subclass has a page here, preventing undocumented widget additions.
 
 Choose a Container for one-dimensional stacks; WrapContainer when items should flow across a boundary; Grid for explicit aligned rows/columns; ScrollContainer when content should extend beyond a finite viewport. ScrollContainer uses inherited Container.Layout to arrange its content; nest a Grid or WrapContainer inside it for those layout algorithms.
 

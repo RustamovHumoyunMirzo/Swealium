@@ -13,6 +13,11 @@ public abstract class Widget
     internal long SemanticId {get;}=Interlocked.Increment(ref nextSemanticId);
     public AccessibilityProperties Accessibility {get;}=new();
     protected virtual bool OnAccessibilityAction(AccessibilityActionRequest request)=>false;
+    /// <summary>Built-in widgets' automatic role, value, state and actions. Explicit Accessibility settings still win.</summary>
+    internal virtual AccessibilityRole DefaultAccessibilityRole=>AccessibilityRole.Automatic;
+    internal virtual string? DefaultAccessibilityValue=>null;
+    internal virtual AccessibilityState DefaultAccessibilityState=>AccessibilityState.None;
+    internal virtual AccessibilityActions DefaultAccessibilityActions=>AccessibilityActions.None;
     internal bool RaiseAccessibilityAction(AccessibilityActionRequest request)=>OnAccessibilityAction(request);
     private float x, y, width = float.NaN, height = float.NaN;
     private float minWidth, minHeight, maxWidth = float.PositiveInfinity, maxHeight = float.PositiveInfinity, grow;

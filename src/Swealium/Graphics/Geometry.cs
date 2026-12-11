@@ -7,7 +7,7 @@ public readonly record struct Rect(float X, float Y, float Width, float Height)
     public bool Contains(Point point) =>
         Width > 0 && Height > 0 && point.X >= X && point.Y >= Y && point.X < X + Width && point.Y < Y + Height;
 }
-public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
+public readonly partial record struct Color(byte R, byte G, byte B, byte A = 255)
 {
     public Gradient? Gradient { get; private init; }
     public bool IsGradient => Gradient is not null;
