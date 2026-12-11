@@ -22,7 +22,7 @@ string saved = layout.SaveLayout();   // JSON
 layout.RestoreLayout(saved);
 ```
 
-You can also build the tree by hand and pass it in: `new DockLayout(new DockSplit(Orientation.Horizontal, left, center, right))`. Use `Weight = 1` with `HeightSizing = Automatic` to give the layout the space a menu bar and status bar leave in a vertical stack.
+You can also build the tree by hand and pass it in: `new DockLayout(new DockSplit(Orientation.Horizontal, left, center, right))`. Tool windows docked at an edge or reopened take their space from the flexible panes, so neighboring tool windows keep their width. Use `Weight = 1` with `HeightSizing = Automatic` to give the layout the space a menu bar and status bar leave in a vertical stack.
 
 ## Dragging and dropping
 
@@ -30,7 +30,7 @@ Dragging a tab more than `DockGroup.DragThreshold` out of its strip starts a doc
 
 - Four **edge guides** at the layout's edges dock the panel along that whole edge, with its `DefaultSize` (at most 40% of the layout).
 - A **compass** of five guides on the group under the pointer docks into it (center) or beside it.
-- Over a **tab strip**, the panel joins as a tab at the insertion mark.
+- Over a **tab strip**, the panel joins as a tab at the insertion mark; over its own strip, it moves there.
 - Anywhere else in a group, **zones** pick the nearest edge within `ZoneFraction` of it, or the middle.
 - A translucent **preview** shows where the panel will land, and a **ghost** label follows the pointer.
 - Escape or a pointer cancel ends the drag with nothing moved.
@@ -39,7 +39,7 @@ Dragging a tab more than `DockGroup.DragThreshold` out of its strip starts a doc
 
 ## Floating windows
 
-Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every layout, double-clicking its tab or choosing Float in its tab menu floats the panel in a borderless child window with a [TitleBar](title-bar.md). Dragging that title bar uses managed window moves, so the guides appear in the window under the pointer and dropping docks every panel of the floating window there. Double-clicking a floating tab docks it back where it was. Closing the window closes its panels, and any panel's `Closing` can veto that. `CanFloat` is always false on Android and iOS.
+Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every layout, double-clicking its tab or choosing Float in its tab menu floats the panel in a borderless child window with a [TitleBar](title-bar.md). Dragging that title bar uses managed window moves, so the guides appear in the window under the pointer and dropping docks every panel of the floating window there. Double-clicking a floating tab docks it back where it was. Closing the window closes its panels (any panel's `Closing` can veto that) and docks back the ones with `CanClose = false`. `CanFloat` is always false on Android and iOS.
 
 ## Members
 
@@ -58,9 +58,9 @@ Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every 
 | Method | What it does |
 | --- | --- |
 | `Dock(panel, position, relativeTo, size)` | Moves a panel: Center adds it as a tab of `relativeTo` (or the active group, else the documents group, else the largest); other positions put it in a new group beside `relativeTo`, or at the layout's edge |
-| `Close(panel)` / `Show(panel)` | Closes (cancellable) and keeps it in `ClosedPanels`; Show puts it back where it was, or at its default position |
+| `Close(panel)` / `Show(panel)` | Closes (cancellable) and keeps it in `ClosedPanels`, moving focus to the next tab; Show puts it back where it was (in its old group, or beside its old neighbor with its old size), or at its default position |
 | `Float(panel, screenBounds)` / `DockBack(panel)` | Floats a panel in its own window; docks a floating panel back |
-| `SaveLayout()` / `RestoreLayout(json, resolvePanel)` | JSON with split sizes, groups, selected tabs, floating windows and closed panels. Panels are matched by `Id`; `resolvePanel` creates missing ones |
+| `SaveLayout()` / `RestoreLayout(json, resolvePanel)` | JSON with split sizes, groups (including kept empty ones), selected tabs, floating windows and closed panels. Panels are matched by `Id`; `resolvePanel` creates missing ones. Malformed data throws JsonException and keeps the previous layout |
 | `GetDropTarget(windowPoint, panel)` / `FindPanel(id)` | Drop target lookup and panel lookup |
 | `IsDragging` / `CurrentDropTarget` | Static drag state |
 

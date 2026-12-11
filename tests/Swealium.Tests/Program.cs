@@ -148,6 +148,7 @@ Run("splitter and progress view accessibility",Swealium.Tests.SplitterProgressTe
 Run("dock layout tree: docking, splitting, closing, showing, saving and restoring",Swealium.Tests.DockingTests.TreeOperations);
 Run("dock drag and drop: zones, guides, tab strips, edges, cancel and tab menu",Swealium.Tests.DockingTests.DragAndDrop);
 Run("dock floating windows: float, dock back, drop, close and show",Swealium.Tests.DockingTests.FloatingWindows);
+Run("dock fixes: edge space, re-show place, active tab, focus after close, Ctrl+F4, own-strip reorder, kept wells, safe restore",Swealium.Tests.DockingTests.Fixes);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

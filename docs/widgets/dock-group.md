@@ -9,7 +9,7 @@ var documents = new DockGroup(programPanel, readmePanel) { RemoveWhenEmpty = fal
 documents.TabMenuOpening += e => e.Menu.Items.Add("Copy Path", () => CopyPath(e.Panel));
 ```
 
-Tabs reorder inside the strip and start a docking drag when pulled out of it. Double-clicking a tab floats it (or docks a floating one back). Right-clicking a tab, or ContextMenu / Shift+F10, opens the tab menu: Dock or Float, Split Right/Down/Left/Up, Close, Close Others and Close All.
+Tabs reorder inside the strip and start a docking drag when pulled out of it. Double-clicking a tab floats it (or docks a floating one back). Middle-click or Ctrl+F4 closes a panel, and Ctrl+Tab cycles tabs. Clicking a tab makes its panel the layout's active panel. Right-clicking a tab, or ContextMenu / Shift+F10, opens the tab menu: Dock or Float, Split Right/Down/Left/Up, Close, Close Others and Close All.
 
 | Public member | Default / contract |
 | --- | --- |

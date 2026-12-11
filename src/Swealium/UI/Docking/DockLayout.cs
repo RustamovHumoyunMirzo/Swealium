@@ -213,7 +213,7 @@ public partial class DockLayout : Container
         // The active group, else the one holding documents (Center panels), else the largest.
         if (MainLayout.activePanel?.group is { } active && active.DockLayout == this) return active;
         return Groups.OrderByDescending(g => g.Panels.Count(p => p.DefaultPosition == DockPosition.Center))
-            .ThenByDescending(g => g.ActualWidth * g.ActualHeight).FirstOrDefault();
+            .ThenByDescending(g => !g.RemoveWhenEmpty).ThenByDescending(g => g.ActualWidth * g.ActualHeight).FirstOrDefault();
     }
 
     /// <summary>Closes a panel (raising its Closing, which can cancel). Kept panels go to <see cref="ClosedPanels"/>.</summary>
@@ -222,7 +222,12 @@ public partial class DockLayout : Container
         ArgumentNullException.ThrowIfNull(panel);
         if (panel.group is null || !panel.RaiseClosing()) return false;
         var main = MainLayout;
+        var group = panel.group;
+        var input = panel.DockLayout?.HostInput;
+        bool hadFocus = input?.FocusedWidget is { } focused && (IsWithin(focused, panel) || ReferenceEquals(focused, group));
         Detach(panel);
+        // Focus moves to the tab that took the closed one's place, as in a tabbed editor.
+        if (hadFocus && group is { Parent: not null, SelectedPanel: { } next }) group.Activate(next);
         if (panel.KeepWhenClosed && !main.closed.Contains(panel)) main.closed.Add(panel);
         if (main.activePanel == panel) { main.activePanel = null; main.ActivePanelChanged?.Invoke(null); }
         panel.RaiseClosed();
@@ -241,23 +246,40 @@ public partial class DockLayout : Container
         if (panel.group is null)
         {
             main.closed.Remove(panel);
-            if (panel.home is not null && panel.home.TryGetTarget(out var home) && home.DockLayout is { } homeLayout && homeLayout.MainLayout == main)
-                homeLayout.DockAt(panel, DockPosition.Center, home, null, Math.Min(panel.homeIndex, home.Panels.Count));
-            else main.Dock(panel, panel.DefaultPosition, null, panel.DefaultPosition == DockPosition.Center ? null : panel.DefaultSize);
+            if (!main.TryDockHome(panel)) main.Dock(panel, panel.DefaultPosition, null, panel.DefaultPosition == DockPosition.Center ? null : panel.DefaultSize);
         }
         panel.Activate();
+    }
+    // Puts a panel back where it was docked: into its old group, or, when that group went away with it, into a new
+    // group beside the old neighbor with the old size.
+    private bool TryDockHome(DockPanel panel)
+    {
+        if (panel.home is not null && panel.home.TryGetTarget(out var home) && home.DockLayout is { IsFloating: false } homeLayout && homeLayout.MainLayout == this)
+        {
+            homeLayout.DockAt(panel, DockPosition.Center, home, null, Math.Min(panel.homeIndex, home.Panels.Count));
+            return true;
+        }
+        if (panel.homeAnchor is not null && panel.homeAnchor.TryGetTarget(out var anchor) && Walk(root).Contains(anchor))
+        {
+            Detach(panel);
+            closed.Remove(panel);
+            var group = NewGroup();
+            group.Panels.Add(panel);
+            InsertNode(group, panel.homeSide, anchor, panel.homeSize > 0 ? panel.homeSize : null, panel.homeFixed);
+            PanelDocked?.Invoke(panel);
+            RaiseLayoutChanged();
+            return true;
+        }
+        return false;
     }
     /// <summary>Docks a floating panel back where it was before it floated, or at its default position.</summary>
     public void DockBack(DockPanel panel)
     {
         ArgumentNullException.ThrowIfNull(panel);
         var main = MainLayout;
-        if (panel.home is not null && panel.home.TryGetTarget(out var home) && home.DockLayout == main)
-            main.DockAt(panel, DockPosition.Center, home, null, Math.Min(panel.homeIndex, home.Panels.Count));
-        else
+        if (!main.TryDockHome(panel))
         {
             var position = panel.DefaultPosition;
-            // Never dock a panel back into its own floating window.
             main.Dock(panel, position, null, position == DockPosition.Center ? null : panel.DefaultSize);
         }
         panel.Activate();
@@ -268,9 +290,28 @@ public partial class DockLayout : Container
     {
         if (panel.group is not { } group) return;
         int index = group.Panels.IndexOf(panel);
-        if (group.DockLayout is { IsFloating: false }) { panel.home = new(group); panel.homeIndex = index; }
+        if (group.DockLayout is { IsFloating: false } layout)
+        {
+            panel.home = new(group); panel.homeIndex = index;
+            // A panel alone in its group takes the group with it, so also remember the neighbor and the size.
+            if (group.Panels.Count == 1 && layout.FindPane(group) is var (split, pane))
+            {
+                int i = split.Panes.IndexOf(pane);
+                bool horizontal = split.Orientation == Orientation.Horizontal;
+                var neighbor = split.Panes[i > 0 ? i - 1 : Math.Min(i + 1, split.Panes.Count - 1)].Content;
+                if (neighbor is not null && !ReferenceEquals(neighbor, group))
+                {
+                    panel.homeAnchor = new(neighbor);
+                    panel.homeSide = i > 0 ? (horizontal ? DockPosition.Right : DockPosition.Bottom) : (horizontal ? DockPosition.Left : DockPosition.Top);
+                    panel.homeSize = split.GetSizes()[i];
+                    panel.homeFixed = pane.Length.Unit == GridUnit.Fixed;
+                }
+            }
+            else panel.homeAnchor = null;
+        }
         group.Panels.Remove(panel);
     }
+    private static bool IsWithin(Widget widget, Widget ancestor) { for (Widget? n = widget; n is not null; n = n.Parent) if (ReferenceEquals(n, ancestor)) return true; return false; }
     internal void RemoveEmptyGroup(DockGroup group)
     {
         RemoveNode(group);
@@ -330,11 +371,19 @@ public partial class DockLayout : Container
         if (split is not null)
         {
             var sizes = split.GetSizes().ToList();
+            // A fixed-size tool window takes its space from the flexible (Fraction) panes, not from the tool window
+            // beside it; splitting a group in half takes it from that group.
+            if (fixedSize && sizes.Sum() > 0)
+            {
+                var host = split;
+                donor = Enumerable.Range(0, sizes.Count).OrderByDescending(k => host.Panes[k].Length.Unit != GridUnit.Fixed).ThenByDescending(k => sizes[k]).First();
+            }
             split.Panes.Insert(at, newPane);
             if (sizes.Sum() <= 0) { if (fixedSize && size is { } s) newPane.Length = GridLength.Fixed(s); return; }
             float want = Share(size, sizes[donor]);
             sizes[donor] -= want;
             sizes.Insert(at, want);
+            if (at <= donor) donor++;
             ApplySizes(split, sizes, at, fixedSize);
             return;
         }
@@ -379,7 +428,7 @@ public partial class DockLayout : Container
         return new(Math.Min(available.Width, 120), Math.Min(available.Height, 80));
     }
     internal SwealiumWindow? HostWindow { get { Widget n = this; while (n.Parent is not null) n = n.Parent; return n.RootOwner?.Window; } }
-    private Input.InputManager? HostInput { get { Widget n = this; while (n.Parent is not null) n = n.Parent; return n.RootOwner; } }
+    internal Input.InputManager? HostInput { get { Widget n = this; while (n.Parent is not null) n = n.Parent; return n.RootOwner; } }
     public override void Draw(DrawingContext context)
     {
         base.Draw(context);
@@ -393,10 +442,14 @@ public partial class DockLayout : Container
     {
         var main = MainLayout;
         for (var f = HostInput?.FocusedWidget; f is not null; f = f.Parent)
-            if (f is DockPanel panel && panel.DockLayout?.MainLayout == main)
+        {
+            // Focus inside a panel, or on a group's tab strip (a clicked tab), makes that panel active.
+            var panel = f as DockPanel ?? (f as DockGroup)?.SelectedPanel;
+            if (panel is not null && panel.DockLayout?.MainLayout == main)
             {
                 if (main.activePanel != panel) { main.activePanel = panel; main.ActivePanelChanged?.Invoke(panel); }
                 return;
             }
+        }
     }
 }

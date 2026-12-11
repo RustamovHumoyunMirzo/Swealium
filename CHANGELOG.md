@@ -74,7 +74,7 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
 - **Docking**: `DockLayout`, `DockPanel`, `DockGroup` and `DockSplit` compose an IDE-style workspace from separate, replaceable widgets.
   - Drag a tab out of its strip to dock it: edge guides, a five-way compass on the group under the pointer, zones, tab-strip insertion, a live preview and a drag ghost. Escape cancels.
   - Floating windows: tear a tab out of the window, double-click it, or use its tab menu. Dragging a floating window's title bar shows the guides in the window underneath and docks it there.
-  - Close and re-show panels where they were, track the active panel, and save and restore the whole arrangement (sizes, tabs, floating windows, closed panels) as JSON.
+  - Close and re-show panels where they were (beside the old neighbor, with the old size, even when their group went away), Ctrl+F4 and middle-click to close, track the active panel, and save and restore the whole arrangement (sizes, tabs, floating windows, closed panels) as JSON.
   - Tab context menu (Float, Split, Close Others, Close All), every color and size customizable, and overridable factories and drawing.
 - **ProgressView**: progress as a `Bar` or a `Ring`.
   - Determinate values animate smoothly. Indeterminate mode loops a sweeping bar or a turning arc.

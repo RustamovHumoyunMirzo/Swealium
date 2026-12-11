@@ -164,7 +164,8 @@ public partial class DockLayout
         bool own = panel is not null && panel.group == group;
         if (own && group.Panels.Count == 1) return null;
         Rect bounds = group.TransformedBounds;
-        if (group.ToWindow(group.TabStripBounds).Contains(p)) return own ? null : new(this, group, DockPosition.Center, InsertIndex(group, p), bounds, false);
+        // Over a tab strip: join it at the insertion mark (or reorder, for the panel's own group).
+        if (group.ToWindow(group.TabStripBounds).Contains(p)) return new(this, group, DockPosition.Center, InsertIndex(group, p), bounds, false);
         if (guides)
             foreach (var position in AllPositions)
                 if (CompassRect(bounds, position).Contains(p))

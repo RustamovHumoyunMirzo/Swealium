@@ -87,7 +87,11 @@ public partial class DockLayout
             // Closing the window closes its panels; any panel can veto.
             layout.closingWindow = true;
             foreach (var panel in layout.Panels.ToList())
+            {
+                // Panels that cannot close go back to the main layout instead.
+                if (!panel.CanClose) { DockBack(panel); continue; }
                 if (!Close(panel)) { layout.closingWindow = false; e.Cancel = true; return; }
+            }
         };
         window.Closed += () => { floating.Remove(layout); layout.window = null; RaiseLayoutChanged(); };
         FloatingWindowOpened?.Invoke(window);
@@ -145,6 +149,7 @@ public partial class DockLayout
                 foreach (var panel in group.Panels) w.WriteStringValue(panel.Id);
                 w.WriteEndArray();
                 w.WriteNumber("selected", group.SelectedPanel is { } s ? group.Panels.IndexOf(s) : -1);
+                if (!group.RemoveWhenEmpty) { w.WriteBoolean("keepWhenEmpty", true); w.WriteString("emptyText", group.EmptyText); }
                 w.WriteEndObject();
                 break;
             case DockSplit split:
@@ -187,7 +192,19 @@ public partial class DockLayout
         var known = new Dictionary<string, DockPanel>();
         foreach (var panel in main.AllPanels.Concat(main.closed)) known.TryAdd(panel.Id, panel);
         DockPanel? Resolve(string id) => known.TryGetValue(id, out var p) ? p : resolvePanel?.Invoke(id);
-
+        // Restoring rebuilds everything; if the saved data turns out malformed partway, the previous layout comes back.
+        string backup = SaveLayout();
+        try { main.Restore(data, known, Resolve); }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or KeyNotFoundException or JsonException)
+        {
+            using var previous = JsonDocument.Parse(backup);
+            main.Restore(previous.RootElement, known, id => known.GetValueOrDefault(id));
+            throw new JsonException("The saved dock layout is malformed; the previous layout was kept.", ex);
+        }
+    }
+    private void Restore(JsonElement data, Dictionary<string, DockPanel> known, Func<string, DockPanel?> Resolve)
+    {
+        var main = this;
         // Take everything down.
         foreach (var layout in main.floating.ToList())
         {
@@ -198,6 +215,8 @@ public partial class DockLayout
             if (layout.window is { IsDisposed: false } w) w.RequestClose();
         }
         foreach (var panel in main.Panels) Detach(panel);
+        // Also free panels left in groups that never reached the tree (an earlier restore that failed partway).
+        foreach (var panel in known.Values) Detach(panel);
         main.SetRoot(null);
         main.closed.Clear();
 
@@ -211,7 +230,12 @@ public partial class DockLayout
                 if (node.TryGetProperty("panels", out var ids))
                     foreach (var id in ids.EnumerateArray())
                         if (id.GetString() is { } text && Resolve(text) is { } panel && used.Add(panel) && panel.group is null) group.Panels.Add(panel);
-                if (group.Panels.Count == 0) return null;
+                if (node.TryGetProperty("keepWhenEmpty", out var keep) && keep.ValueKind == JsonValueKind.True)
+                {
+                    group.RemoveWhenEmpty = false;
+                    if (node.TryGetProperty("emptyText", out var text) && text.ValueKind == JsonValueKind.String) group.EmptyText = text.GetString()!;
+                }
+                if (group.Panels.Count == 0 && group.RemoveWhenEmpty) return null;
                 if (node.TryGetProperty("selected", out var sel) && sel.TryGetInt32(out int index) && index >= 0 && index < group.Panels.Count) group.SelectedPanel = group.Panels[index];
                 return group;
             }

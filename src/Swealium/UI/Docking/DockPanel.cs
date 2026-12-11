@@ -29,6 +29,10 @@ public class DockPanel : Container
     // Where the panel was last docked, so DockLayout.Show can put it back.
     internal WeakReference<DockGroup>? home;
     internal int homeIndex;
+    internal WeakReference<Widget>? homeAnchor;
+    internal DockPosition homeSide;
+    internal float homeSize;
+    internal bool homeFixed;
 
     public DockPanel(string title, Widget? content = null)
     {

@@ -83,7 +83,10 @@ internal static class DockingTests
         Check(editor2.Close() && !editor2.IsOpen && closedCount == 1 && layout.ClosedPanels.Contains(editor2), "Close keeps the panel");
         Check(editor2Group.Parent is null && Splits(layout) == 2, "The empty group and its split are gone");
         layout.Show(editor2);
-        Check(editor2.Group == docs && !layout.ClosedPanels.Contains(editor2), "Show docks a panel at its default position (Center: the largest group)");
+        Relayout();
+        Check(editor2.Group is { } back && back != docs && back.TransformedBounds.X > docs.TransformedBounds.X && Splits(layout) == 3 && !layout.ClosedPanels.Contains(editor2), "Show puts a panel back where it was, beside the documents");
+        layout.Dock(editor2, DockPosition.Center, docs);
+        Check(editor2.Group == docs && Splits(layout) == 2, "Docked into the documents");
 
         // Closing through the tab's close button goes through the layout.
         docs.RequestClose(editor1.tab);
@@ -233,6 +236,82 @@ internal static class DockingTests
         Check(layout.ActivePanel == b && active == b && b.IsActive && b.Group!.IsActive, "The focused panel is active");
     }
 
+    internal static void Fixes()
+    {
+        var (input, root, layout) = Host();
+        void Relayout() => LayoutEngine.Layout(root, new(1000, 700));
+        var doc1 = new DockPanel("One", new Field()) { DefaultPosition = DockPosition.Center };
+        var doc2 = new DockPanel("Two", new Field()) { DefaultPosition = DockPosition.Center };
+        var doc3 = new DockPanel("Three", new Field()) { DefaultPosition = DockPosition.Center };
+        var explorer = new DockPanel("Explorer", new Field()) { DefaultPosition = DockPosition.Left, DefaultSize = 240 };
+        var outline = new DockPanel("Outline", new Field()) { DefaultPosition = DockPosition.Left, DefaultSize = 200 };
+        layout.Dock(doc1); layout.Dock(doc2); layout.Dock(doc3);
+        layout.Dock(explorer, DockPosition.Left);
+        Relayout();
+        var docs = doc1.Group!;
+        docs.RemoveWhenEmpty = false;
+        docs.EmptyText = "No documents";
+
+        // A second panel docked at the same edge takes its space from the documents, not from the explorer.
+        layout.Dock(outline, DockPosition.Left);
+        Relayout();
+        Check(Near(explorer.Group!.ActualWidth, 240) && Near(outline.Group!.ActualWidth, 200), $"Edge docks keep tool widths ({explorer.Group.ActualWidth}, {outline.Group.ActualWidth})");
+
+        // A closed tool window that was alone in its group comes back beside its old neighbor with its old size.
+        float outlineX = outline.Group.TransformedBounds.X;
+        Check(outline.Close() && Splits(layout) == 1, "Closed");
+        Relayout();
+        layout.Show(outline);
+        Relayout();
+        Check(Near(outline.Group!.ActualWidth, 200) && Near(outline.Group.TransformedBounds.X, outlineX), $"Show restores place and size ({outline.Group.TransformedBounds.X}, {outline.Group.ActualWidth})");
+
+        // Clicking a tab makes its panel active.
+        Point tab = TabCenter(doc1);
+        input.ProcessPointer(Mouse(PointerEventKind.Down, tab));
+        input.ProcessPointer(Mouse(PointerEventKind.Up, tab));
+        using (var bitmap = new SKBitmap(10, 10)) { using var canvas = new SKCanvas(bitmap); WidgetRenderer.Render(canvas, root); }
+        Check(layout.ActivePanel == doc1, $"Clicked tab is active ({layout.ActivePanel?.Title})");
+
+        // Closing the focused panel moves focus to the next tab; Ctrl+F4 closes the current panel.
+        doc1.Activate();
+        Check(doc1.Close() && docs.SelectedPanel is { } next && input.FocusedWidget is { } focused && next.Children.Contains(focused), "Focus follows to the next tab");
+        layout.Show(doc1);
+        docs.SelectedPanel = doc2;
+        input.Focus(docs);
+        input.ProcessKey(new(Key.F4, true, KeyModifiers.Control)); input.ProcessKey(new(Key.F4, false, KeyModifiers.Control));
+        Check(!doc2.IsOpen, "Ctrl+F4 closes the current panel");
+        layout.Show(doc2);
+
+        // Dragging a tab out of its own strip and back in reorders it.
+        Relayout();
+        Point first = TabCenter(docs.Panels[0]);
+        Rect lastTab = docs.ToWindow(docs.GetTabBounds(docs.Panels[^1].tab));
+        var moving = docs.Panels[0];
+        input.ProcessPointer(Mouse(PointerEventKind.Down, first));
+        input.ProcessPointer(Mouse(PointerEventKind.Move, new(first.X, first.Y + 150)));
+        Point end = new(lastTab.X + lastTab.Width - 4, lastTab.Y + lastTab.Height / 2);
+        input.ProcessPointer(Mouse(PointerEventKind.Move, end));
+        Check(DockLayout.CurrentDropTarget is { Position: DockPosition.Center } t && t.Group == docs && t.TabIndex == docs.Panels.Count, $"Own strip target ({DockLayout.CurrentDropTarget})");
+        input.ProcessPointer(Mouse(PointerEventKind.Up, end));
+        Check(docs.Panels[^1] == moving && moving.Group == docs, "Reordered within its group");
+
+        // A kept document well survives closing every document and a save/restore round trip.
+        foreach (var d in docs.Panels.ToList()) d.Close();
+        Check(docs.Parent is not null && docs.Panels.Count == 0, "The empty well stays");
+        string json = layout.SaveLayout();
+        layout.RestoreLayout(json);
+        Check(layout.Groups.Any(g => !g.RemoveWhenEmpty && g.Panels.Count == 0 && g.EmptyText == "No documents"), "Restore keeps the empty well");
+        layout.Show(doc1);
+        Check(doc1.Group is { RemoveWhenEmpty: false }, "Documents return to the well");
+
+        // Malformed data partway through leaves the layout as it was.
+        Relayout();
+        string before = layout.SaveLayout();
+        Throws<System.Text.Json.JsonException>(() => layout.RestoreLayout("{\"root\":{\"type\":\"split\",\"children\":[{\"node\":{\"type\":\"group\",\"panels\":[\"Explorer\"]}},{\"node\":{\"type\":\"group\",\"panels\":[5]}}]}}"));
+        Relayout();
+        Check(layout.SaveLayout() == before && explorer.IsOpen && doc1.IsOpen, "Failed restore keeps the previous layout");
+    }
+
     internal static void FloatingWindows()
     {
         SwealiumApplication.Run(new() { Width = 900, Height = 600 }, window =>
@@ -245,6 +324,7 @@ internal static class DockingTests
             window.Content = layout;
             int frames = 0;
             SwealiumWindow? floating = null;
+            DockPanel? pinned = null;
             window.Paint += (_, _) =>
             {
                 frames++;
@@ -278,12 +358,20 @@ internal static class DockingTests
                         tool.Float();
                         floating = tool.DockLayout!.FloatingWindow;
                     }
-                    if (frames == 8) floating!.RequestClose();
+                    if (frames == 8)
+                    {
+                        floating!.RequestClose();
+                        pinned = new DockPanel("Pinned", new Field()) { CanClose = false };
+                        layout.Dock(pinned, DockPosition.Bottom);
+                        Check(pinned.Float(), "Float the pinned panel");
+                        pinned.DockLayout!.FloatingWindow!.RequestClose();
+                    }
                     if (frames == 12)
                     {
                         Check(floating!.IsDisposed && !tool.IsOpen && layout.ClosedPanels.Contains(tool), "Closing a floating window closes its panels");
                         layout.Show(tool);
                         Check(tool.IsOpen && !tool.IsFloating, "Show docks it again");
+                        Check(pinned!.IsOpen && !pinned.IsFloating && layout.FloatingLayouts.Count == 0, "A panel that cannot close docks back when its window closes");
                         window.RequestClose();
                     }
                 }

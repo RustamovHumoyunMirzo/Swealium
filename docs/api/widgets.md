@@ -538,7 +538,7 @@ Concrete subclassable Container: the root of a docking workspace. Guide: [DockLa
 | Dock(panel, position, relativeTo, size) | Null panel throws ArgumentNullException; an undefined position or a non-finite or non-positive size ArgumentOutOfRangeException; a group of another layout ArgumentException |
 | Close(panel) | False when the panel is not open or its Closing cancels |
 | Float(panel, screenBounds) | False when floating is off (always on Android and iOS), the panel cannot float, or the layout is not in a window |
-| RestoreLayout(json, resolvePanel) | Malformed JSON or a non-object throws JsonException. Unknown Ids are skipped; unused open panels are closed |
+| RestoreLayout(json, resolvePanel) | Malformed JSON, a non-object or a malformed node throws JsonException, and the previous layout is kept. Unknown Ids are skipped; unused open panels are closed |
 | DropMode | Undefined values throw ArgumentOutOfRangeException. ZoneFraction is in (0, 0.5]. Guide sizes and MinimumDockSize > 0, spacing and margin ≥ 0 |
 | Events | UI-thread, raised on the main layout. DragStarting can cancel |
 | CreateGroup / CreateSplit / CreateFloatingLayout / CreateFloatingWindow / DrawGuide / DrawDropPreview / DrawInsertCaret / DrawDragGhost | Protected virtual |

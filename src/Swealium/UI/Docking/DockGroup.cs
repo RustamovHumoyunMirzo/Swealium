@@ -244,6 +244,13 @@ public class DockGroup : TabControl
     protected override void OnKeyboardInput(KeyEvent e)
     {
         if (e.IsDown && e.Key == Key.Escape && dragging) { CancelTabDrag(); e.Handled = true; return; }
+        // Ctrl+F4 closes the current panel, as in tabbed editors.
+        if (e.IsDown && !e.IsRepeat && e.Key == Key.F4 && e.Modifiers == KeyModifiers.Control && SelectedPanel is { CanClose: true } current)
+        {
+            if (DockLayout is { } layout) layout.MainLayout.Close(current);
+            e.Handled = true;
+            return;
+        }
         if (e.IsDown && IsTabMenuEnabled && SelectedPanel is { } panel &&
             (e.Key == Key.ContextMenu || (e.Key == Key.F10 && e.Modifiers.HasFlag(KeyModifiers.Shift))))
         {
