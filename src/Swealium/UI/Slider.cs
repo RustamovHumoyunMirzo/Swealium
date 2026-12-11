@@ -7,16 +7,23 @@ namespace Swealium.UI;
 public enum Orientation { Horizontal, Vertical }
 /// <summary>Where <see cref="Slider"/> tick marks are drawn relative to the track.</summary>
 public enum SliderTickPlacement { None, Before, After, Both, Inline }
+/// <summary>One of the two thumbs of a range <see cref="Slider"/>.</summary>
+public enum SliderThumb { Start, End }
 
 /// <summary>
 /// Picks a number from a range by dragging a thumb along a track. Click or tap the track to jump there
 /// (or to step by <see cref="LargeChange"/> when <see cref="IsMoveToPointEnabled"/> is false), use the arrow keys for
 /// <see cref="SmallChange"/>, Page Up/Down for <see cref="LargeChange"/>, and Home/End for the ends. Values snap to
 /// <see cref="StepFrequency"/>. A value bubble follows the thumb while dragging.
+/// With <see cref="IsRangeEnabled"/>, a second thumb selects a range from <see cref="RangeStart"/> to
+/// <see cref="Value"/> (also <see cref="RangeEnd"/>); presses move the nearer thumb, and the keyboard moves the
+/// <see cref="ActiveThumb"/>.
 /// </summary>
 public class Slider : Widget
 {
-    private double minimum, maximum = 100, value, step = 1, smallChange = 1, largeChange = 10, tickFrequency;
+    private double minimum, maximum = 100, value, step = 1, smallChange = 1, largeChange = 10, tickFrequency, rangeStart, minimumRange;
+    private bool rangeEnabled;
+    private SliderThumb activeThumb = SliderThumb.End;
     private Orientation orientation;
     private SliderTickPlacement tickPlacement;
     private float trackThickness = 4, thumbSize = 20, thumbBorder = 2, tickLength = 5, length = 160, disabledOpacity = .45f, tickGap = 3;
@@ -43,8 +50,43 @@ public class Slider : Widget
     public double Minimum { get => minimum; set { ValidateFinite(value); minimum = value; if (maximum < value) maximum = value; Coerce(); } }
     /// <summary>Highest value. Lowering it below <see cref="Minimum"/> also lowers Minimum. Default 100.</summary>
     public double Maximum { get => maximum; set { ValidateFinite(value); maximum = value; if (minimum > value) minimum = value; Coerce(); } }
-    /// <summary>Current value, clamped to the range and snapped to <see cref="StepFrequency"/>. Changes raise <see cref="ValueChanged"/>.</summary>
-    public double Value { get => value; set { ValidateFinite(value); SetValue(value); } }
+    /// <summary>
+    /// Current value, clamped to the range and snapped to <see cref="StepFrequency"/>. Changes raise <see cref="ValueChanged"/>.
+    /// In range mode it is the end thumb, kept at least <see cref="MinimumRange"/> above <see cref="RangeStart"/>; assigning
+    /// a value below that pushes RangeStart down (dragging and keys stop at the other thumb instead).
+    /// </summary>
+    public double Value { get => value; set { ValidateFinite(value); SetValue(value, push: true); } }
+
+    // Range mode.
+    /// <summary>Show two thumbs that select the range <see cref="RangeStart"/>–<see cref="RangeEnd"/>. Default false.</summary>
+    public bool IsRangeEnabled
+    {
+        get => rangeEnabled;
+        set
+        {
+            if (rangeEnabled == value) return;
+            rangeEnabled = value;
+            if (!value) activeThumb = SliderThumb.End;
+            Coerce();
+        }
+    }
+    /// <summary>
+    /// The start thumb's value in range mode, clamped and snapped. Assigning a value closer than <see cref="MinimumRange"/> to
+    /// <see cref="RangeEnd"/> pushes the end up (as far as Maximum allows), so properties can be set in any order. Changes raise <see cref="ValueChanged"/> and <see cref="RangeStartChanged"/>. Default 0 (Minimum).
+    /// </summary>
+    public double RangeStart { get => rangeStart; set { ValidateFinite(value); SetStart(value, push: true); } }
+    /// <summary>The end thumb's value in range mode; the same as <see cref="Value"/>.</summary>
+    public double RangeEnd { get => value; set => Value = value; }
+    /// <summary>Smallest allowed distance between the thumbs in range mode. Default 0 (they may meet).</summary>
+    public double MinimumRange { get => minimumRange; set { if (!double.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value)); minimumRange = value; Coerce(); } }
+    /// <summary>The thumb the keyboard moves: the last one pressed, or chosen with Tab/Shift+Tab inside the slider. End when not in range mode.</summary>
+    public SliderThumb ActiveThumb
+    {
+        get => activeThumb;
+        set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); activeThumb = rangeEnabled ? value : SliderThumb.End; }
+    }
+    public event Action? RangeStartChanged;
+    protected virtual void OnRangeStartChanged(double oldValue, double newValue) { }
     /// <summary>Values snap to Minimum + n × StepFrequency. 0 allows any value. Default 1.</summary>
     public double StepFrequency { get => step; set { if (!double.IsFinite(value) || value < 0) throw new ArgumentOutOfRangeException(nameof(value)); step = value; Coerce(); } }
     /// <summary>Arrow-key and wheel change. Default 1.</summary>
@@ -63,6 +105,7 @@ public class Slider : Widget
     public bool IsMoveToPointEnabled { get; set; } = true;
     /// <summary>Change the value with the mouse wheel while the pointer is over the slider. Default false, so scrolling a page is not hijacked.</summary>
     public bool IsWheelEnabled { get; set; }
+    /// <summary>Raised when <see cref="Value"/> or, in range mode, <see cref="RangeStart"/> changes.</summary>
     public event Action? ValueChanged;
     public event Action? DragStarted;
     public event Action? DragCompleted;
@@ -93,7 +136,7 @@ public class Slider : Widget
 
     // Colors.
     public Color TrackColor { get; set; } = new(208, 213, 222);
-    /// <summary>Track part between Minimum and the thumb. Transparent hides it.</summary>
+    /// <summary>Track part between Minimum and the thumb, or between the thumbs in range mode. Transparent hides it.</summary>
     public Color FillColor { get; set; } = new(52, 89, 160);
     public Color HoverFillColor { get; set; } = new(65, 111, 193);
     public Color ThumbColor { get; set; } = Color.White;
@@ -150,17 +193,19 @@ public class Slider : Widget
         if (Vertical != IsDirectionReversed) t = 1 - t;
         return minimum + t * (maximum - minimum);
     }
-    /// <summary>Thumb rectangle in local coordinates.</summary>
-    public Rect ThumbBounds
+    /// <summary>The (end) thumb rectangle in local coordinates.</summary>
+    public Rect ThumbBounds => ThumbAt(value);
+    /// <summary>The start thumb rectangle in range mode; an empty rectangle otherwise.</summary>
+    public Rect StartThumbBounds => rangeEnabled ? ThumbAt(rangeStart) : default;
+    private Rect ThumbAt(double v)
     {
-        get
-        {
-            Rect track = TrackBounds;
-            float main = PositionOf(value);
-            return Vertical ? new(track.X + track.Width / 2 - thumbSize / 2, main - thumbSize / 2, thumbSize, thumbSize)
-                : new(main - thumbSize / 2, track.Y + track.Height / 2 - thumbSize / 2, thumbSize, thumbSize);
-        }
+        Rect track = TrackBounds;
+        float main = PositionOf(v);
+        return Vertical ? new(track.X + track.Width / 2 - thumbSize / 2, main - thumbSize / 2, thumbSize, thumbSize)
+            : new(main - thumbSize / 2, track.Y + track.Height / 2 - thumbSize / 2, thumbSize, thumbSize);
     }
+    private double ActiveValue => activeThumb == SliderThumb.Start && rangeEnabled ? rangeStart : value;
+    private void SetActive(double v) { if (activeThumb == SliderThumb.Start && rangeEnabled) SetStart(v); else SetValue(v); }
 
     public override void Draw(DrawingContext context)
     {
@@ -172,7 +217,7 @@ public class Slider : Widget
         // The fill runs from the track's Minimum end (not the thumb's Minimum position) to the thumb center, so no
         // bare track shows between the edge and the fill.
         bool minimumAtEnd = Vertical != IsDirectionReversed;
-        float thumbMain = PositionOf(value), origin = Vertical ? (minimumAtEnd ? track.Y + track.Height : track.Y) : (minimumAtEnd ? track.X + track.Width : track.X);
+        float thumbMain = PositionOf(value), origin = rangeEnabled ? PositionOf(rangeStart) : Vertical ? (minimumAtEnd ? track.Y + track.Height : track.Y) : (minimumAtEnd ? track.X + track.Width : track.X);
         Color fill = Fade(hover ? HoverFillColor : FillColor, enabled);
         if (fill.A > 0 && thumbMain != origin)
         {
@@ -181,12 +226,18 @@ public class Slider : Widget
             context.FillRectangle(filled, fill, trackRadii.Normalize(new(filled.Width, filled.Height)));
         }
         DrawTicks(context, track, enabled);
-        Rect thumb = ThumbBounds;
-        CornerRadii thumbRadii = (ThumbRadii ?? new CornerRadii(thumbSize / 2)).Normalize(new(thumb.Width, thumb.Height));
-        Color border = Fade(hover ? HoverThumbBorderColor : ThumbBorderColor, enabled), face = Fade(IsDragging ? PressedThumbColor : ThumbColor, enabled);
-        if (thumbBorder > 0) ToggleVisuals.Indicator(context, thumb, thumbRadii, border, face, thumbBorder);
-        else context.FillRectangle(thumb, face, thumbRadii);
+        // The active thumb is drawn last so it stays on top where the thumbs overlap.
+        if (rangeEnabled && activeThumb == SliderThumb.End) DrawThumb(StartThumbBounds, false);
+        DrawThumb(ThumbBounds, activeThumb == SliderThumb.End);
+        if (rangeEnabled && activeThumb == SliderThumb.Start) DrawThumb(StartThumbBounds, true);
         UpdateToolTip();
+        void DrawThumb(Rect thumb, bool active)
+        {
+            CornerRadii thumbRadii = (ThumbRadii ?? new CornerRadii(thumbSize / 2)).Normalize(new(thumb.Width, thumb.Height));
+            Color border = Fade(hover ? HoverThumbBorderColor : ThumbBorderColor, enabled), face = Fade(IsDragging && active ? PressedThumbColor : ThumbColor, enabled);
+            if (thumbBorder > 0) ToggleVisuals.Indicator(context, thumb, thumbRadii, border, face, thumbBorder);
+            else context.FillRectangle(thumb, face, thumbRadii);
+        }
     }
     private void DrawTicks(DrawingContext context, Rect track, bool enabled)
     {
@@ -222,11 +273,11 @@ public class Slider : Widget
     {
         bool show = IsThumbToolTipEnabled && IsDragging && IsInteractable;
         if (!show) { if (toolTip.IsOpen) toolTip.Close(); return; }
-        bubble.Text = formatter(value);
+        bubble.Text = formatter(ActiveValue);
         toolTip.Placement = Vertical ? PopupPlacement.Left : PopupPlacement.Top;
         if (!toolTip.IsOpen && !toolTip.Open(this)) return;
         bubble.Measure(new(float.PositiveInfinity, float.PositiveInfinity));
-        Rect thumb = ToWindow(ThumbBounds), anchor = TransformedBounds;
+        Rect thumb = ToWindow(activeThumb == SliderThumb.Start && rangeEnabled ? StartThumbBounds : ThumbBounds), anchor = TransformedBounds;
         toolTip.Offset = Vertical
             ? new(0, thumb.Y + thumb.Height / 2 - anchor.Y - bubble.DesiredSize.Height / 2)
             : new(thumb.X + thumb.Width / 2 - anchor.X - bubble.DesiredSize.Width / 2, 0);
@@ -243,16 +294,59 @@ public class Slider : Widget
     }
 
     // Value changes.
-    private void SetValue(double requested)
+    private void SetValue(double requested, bool push = false)
     {
         double coerced = Snap(Math.Clamp(requested, minimum, maximum));
+        if (push && rangeEnabled && coerced - minimumRange < rangeStart) SetStart(SnapDown(Math.Max(minimum, coerced - minimumRange)));
+        double low = rangeEnabled ? Math.Min(maximum, rangeStart + minimumRange) : minimum;
+        // Keep the gap; snapping down below the start moves up one interval instead.
+        if (coerced < low) coerced = SnapUp(low);
         if (coerced == value) return;
         double old = value;
         value = coerced;
         OnValueChanged(old, coerced);
         ValueChanged?.Invoke();
     }
-    private void Coerce() => SetValue(value);
+    private void SetStart(double requested, bool push = false)
+    {
+        double coerced = Snap(Math.Clamp(requested, minimum, maximum));
+        if (push && rangeEnabled && coerced + minimumRange > value) SetValue(SnapUp(Math.Min(maximum, coerced + minimumRange)));
+        if (rangeEnabled)
+        {
+            double high = Math.Max(minimum, value - minimumRange);
+            if (coerced > high) coerced = SnapDown(high);
+        }
+        if (coerced == rangeStart) return;
+        double old = rangeStart;
+        rangeStart = coerced;
+        // Outside range mode the start only follows the range limits silently.
+        if (!rangeEnabled) return;
+        OnRangeStartChanged(old, coerced);
+        RangeStartChanged?.Invoke();
+        ValueChanged?.Invoke();
+    }
+    private void Coerce()
+    {
+        // Start first so the end can respect the gap; then the start again in case the end was limited by Maximum.
+        SetStart(rangeStart);
+        SetValue(value);
+        if (rangeEnabled) SetStart(rangeStart);
+    }
+    private double Interval => SnapsToTicks && tickFrequency > 0 ? tickFrequency : step;
+    private double SnapUp(double v)
+    {
+        double interval = Interval;
+        if (interval <= 0) return Math.Min(v, maximum);
+        double snapped = minimum + Math.Ceiling(Math.Round((v - minimum) / interval, 9)) * interval;
+        return snapped > maximum ? maximum : Math.Round(snapped, 10);
+    }
+    private double SnapDown(double v)
+    {
+        double interval = Interval;
+        if (interval <= 0) return Math.Max(v, minimum);
+        double snapped = minimum + Math.Floor(Math.Round((v - minimum) / interval, 9)) * interval;
+        return Math.Max(minimum, Math.Round(snapped, 10));
+    }
     private double Snap(double v)
     {
         double interval = SnapsToTicks && tickFrequency > 0 ? tickFrequency : step;
@@ -268,7 +362,7 @@ public class Slider : Widget
     {
         double interval = SnapsToTicks && tickFrequency > 0 ? tickFrequency : step;
         if (interval > 0 && Math.Abs(delta) < interval) delta = Math.Sign(delta) * interval;
-        SetValue(value + delta);
+        SetActive(ActiveValue + delta);
     }
 
     protected override void OnPointerInput(PointerEvent e)
@@ -277,13 +371,14 @@ public class Slider : Widget
         if (e.Kind == PointerEventKind.Down && e.Button == PointerButton.Primary && dragPointer is null && IsInteractable)
         {
             float main = Vertical ? e.Position.Y : e.Position.X;
-            Rect thumb = ThumbBounds;
+            if (rangeEnabled) activeThumb = NearestThumb(main);
+            Rect thumb = activeThumb == SliderThumb.Start && rangeEnabled ? StartThumbBounds : ThumbBounds;
             bool onThumb = thumb.Contains(e.Position);
-            if (onThumb) grabOffset = main - PositionOf(value);
-            else if (IsMoveToPointEnabled) { grabOffset = 0; SetValue(ValueAt(main)); }
+            if (onThumb) grabOffset = main - PositionOf(ActiveValue);
+            else if (IsMoveToPointEnabled) { grabOffset = 0; SetActive(ValueAt(main)); }
             else
             {
-                bool towardMaximum = ValueAt(main) > value;
+                bool towardMaximum = ValueAt(main) > ActiveValue;
                 Step(towardMaximum ? largeChange : -largeChange);
                 e.Handled = true;
                 return;
@@ -294,7 +389,7 @@ public class Slider : Widget
         }
         else if (e.Kind == PointerEventKind.Move && dragPointer == e.PointerId)
         {
-            SetValue(ValueAt((Vertical ? e.Position.Y : e.Position.X) - grabOffset));
+            SetActive(ValueAt((Vertical ? e.Position.Y : e.Position.X) - grabOffset));
             e.Handled = true;
         }
         else if (e.Kind is PointerEventKind.Up or PointerEventKind.Cancel && dragPointer == e.PointerId)
@@ -310,9 +405,32 @@ public class Slider : Widget
             if (delta != 0) { Step(delta > 0 ? smallChange : -smallChange); e.Handled = true; }
         }
     }
+    /// <summary>The thumb closer to <paramref name="main"/>. When they overlap, the one that can move toward the press.</summary>
+    private SliderThumb NearestThumb(float main)
+    {
+        float start = PositionOf(rangeStart), end = PositionOf(value);
+        float ds = Math.Abs(main - start), de = Math.Abs(main - end);
+        if (Math.Abs(ds - de) < .5f)
+        {
+            // Overlapping thumbs: pressing toward Maximum takes the end thumb, toward Minimum the start thumb.
+            double pressed = ValueAt(main);
+            if (pressed > value) return SliderThumb.End;
+            if (pressed < rangeStart) return SliderThumb.Start;
+            return value >= maximum ? SliderThumb.Start : SliderThumb.End;
+        }
+        return ds < de ? SliderThumb.Start : SliderThumb.End;
+    }
     protected override void OnKeyboardInput(KeyEvent e)
     {
         if (!e.IsDown || !IsInteractable) return;
+        if (rangeEnabled && e.Key == Key.Tab && (e.Modifiers & (KeyModifiers.Control | KeyModifiers.Alt)) == 0)
+        {
+            // Tab and Shift+Tab move between the two thumbs before leaving the slider.
+            bool back = e.Modifiers.HasFlag(KeyModifiers.Shift);
+            if (!back && activeThumb == SliderThumb.Start) { activeThumb = SliderThumb.End; e.Handled = true; }
+            else if (back && activeThumb == SliderThumb.End) { activeThumb = SliderThumb.Start; e.Handled = true; }
+            return;
+        }
         // Right and Up increase; reversing the direction swaps the key on the slider's own axis.
         int sign = e.Key switch
         {
@@ -327,21 +445,34 @@ public class Slider : Widget
         {
             case Key.PageUp: Step(largeChange); e.Handled = true; break;
             case Key.PageDown: Step(-largeChange); e.Handled = true; break;
-            case Key.Home: SetValue(minimum); e.Handled = true; break;
-            case Key.End: SetValue(maximum); e.Handled = true; break;
+            case Key.Home: SetActive(minimum); e.Handled = true; break;
+            case Key.End: SetActive(maximum); e.Handled = true; break;
         }
     }
 
     internal override AccessibilityRole DefaultAccessibilityRole => AccessibilityRole.Slider;
-    internal override string? DefaultAccessibilityValue => formatter(value);
+    internal override string? DefaultAccessibilityValue => rangeEnabled ? $"{formatter(rangeStart)} – {formatter(value)}" : formatter(value);
     internal override AccessibilityActions DefaultAccessibilityActions => AccessibilityActions.SetValue;
     protected override bool OnAccessibilityAction(AccessibilityActionRequest request)
     {
         if (request.Action != AccessibilityAction.SetValue || request.Value is null) return false;
-        if (!double.TryParse(request.Value, NumberStyles.Float, CultureInfo.CurrentCulture, out double parsed) &&
-            !double.TryParse(request.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed)) return false;
-        if (!double.IsFinite(parsed)) return false;
-        SetValue(parsed);
+        // Range mode accepts "start – end" (also "start;end", "start..end" or "start to end"); one number moves the active thumb.
+        string[] parts = rangeEnabled ? request.Value.Split(["–", "—", ";", "..", " to "], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) : [request.Value];
+        if (parts.Length is < 1 or > 2) return false;
+        var numbers = new double[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (!double.TryParse(parts[i], NumberStyles.Float, CultureInfo.CurrentCulture, out numbers[i]) &&
+                !double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[i])) return false;
+            if (!double.IsFinite(numbers[i])) return false;
+        }
+        if (numbers.Length == 2)
+        {
+            double low = Math.Min(numbers[0], numbers[1]), high = Math.Max(numbers[0], numbers[1]);
+            // Order the updates so the gap rule never blocks the requested pair.
+            if (low > value) { SetValue(high); SetStart(low); } else { SetStart(low); SetValue(high); }
+        }
+        else SetActive(numbers[0]);
         return true;
     }
 

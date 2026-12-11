@@ -122,6 +122,10 @@ Run("color HSV and hex conversions",Swealium.Tests.PickerTests.ColorConversions)
 Run("color picker spectrum, channels, hex entry and swatches",Swealium.Tests.PickerTests.ColorPickerBehavior);
 Run("date picker calendar, navigation, views, limits and culture",Swealium.Tests.PickerTests.DatePickerBehavior);
 Run("slider, combo box, date and color picker accessibility",Swealium.Tests.PickerTests.Accessibility);
+Run("range slider: two thumbs, gap, keyboard, fill and accessibility",Swealium.Tests.DataViewTests.SliderRange);
+Run("tree view expansion, lazy loading, selection, keyboard and scrolling",Swealium.Tests.DataViewTests.TreeViewBehavior);
+Run("data grid sorting, resizing, selection, editing and scrolling",Swealium.Tests.DataViewTests.DataGridBehavior);
+Run("range slider, tree view and data grid accessibility",Swealium.Tests.DataViewTests.Accessibility);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

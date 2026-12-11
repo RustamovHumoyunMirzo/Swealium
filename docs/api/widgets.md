@@ -284,8 +284,11 @@ Concrete subclassable Widget: a range value. Guide, defaults and examples: [Slid
 | ValueFormatter / ToolTipStyle | Non-null |
 | ValueChanged / DragStarted / DragCompleted | UI-thread events; OnValueChanged(old, new) runs before ValueChanged |
 | TrackBounds / ThumbBounds | Local rectangles; NormalizedValue is 0 when Minimum == Maximum |
+| IsRangeEnabled / RangeStart / RangeEnd / MinimumRange | Range mode with two thumbs. RangeStart is finite (NaN/infinity throw); MinimumRange is finite and ≥ 0. Assigning RangeStart or Value pushes the other thumb to keep MinimumRange; drags and keys stop at the other thumb |
+| ActiveThumb / StartThumbBounds | SliderThumb Start or End (undefined values throw; End outside range mode) / empty rectangle outside range mode |
+| RangeStartChanged | Raised with ValueChanged when RangeStart changes in range mode; OnRangeStartChanged(old, new) runs first |
 
-Accessibility role Slider; SetValue parses current- then invariant-culture numbers.
+Accessibility role Slider; SetValue parses current- then invariant-culture numbers. In range mode the value is "start – end" and SetValue accepts a pair.
 
 ## ComboBox
 
@@ -332,6 +335,42 @@ Concrete subclassable Container: color editing from public parts. Guide: [ColorP
 | Spectrum / HueSlider / AlphaSlider / Preview / HexBox | Parts owned by the picker; restyle them but do not remove them from their parents |
 | ColorSpectrum | Widget: Color (HsvColor), ColorChanged, ThumbSize > 0, BorderColor, ThumbCenter, IsDragging |
 | ColorChannelSlider | Widget: Channel (ColorChannel Hue, Saturation, Value, Alpha, Red, Green, Blue), Color, Value (clamped to 0–Maximum; NaN throws), Maximum, TrackHeight, ThumbSize |
+
+## TreeView
+
+Concrete subclassable Widget: hierarchical navigation. Guide: [TreeView widget page](../widgets/tree-view.md).
+
+| Member | Contract |
+| --- | --- |
+| RootNodes / TreeViewNode.Children | TreeViewNodeCollection: null throws ArgumentNullException; a node that already has a parent or is a root, or one that would contain itself, throws InvalidOperationException before insertion. Removing detaches the node's subtree |
+| TreeViewNode.IsExpanded | Expanding raises Expanding before the children show; collapsing raises Collapsed and moves focus out of the hidden branch |
+| SelectedNode / FocusedNode | Nodes from another tree throw ArgumentException. Removed nodes leave the selection (raising SelectionChanged) |
+| SelectionMode | TreeViewSelectionMode None, Single, Multiple; undefined values throw. Narrowing it trims the selection |
+| NodeText | Non-null |
+| RowHeight / ChevronSize | Finite, > 0. Indent ≥ 0. DisabledOpacity 0–1. ScrollOffset finite (clamped) |
+| DrawNode(context, node, bounds, state) | Protected virtual row content; TreeViewNodeState flags Hovered, Selected, Focused, Disabled, Expanded |
+| SelectionChanged / Expanding / Collapsed / ItemInvoked | UI-thread events; OnSelectionChanged runs before SelectionChanged |
+
+Accessibility role Tree; the value is the focused node's text; SetValue selects by text and Invoke toggles and invokes.
+
+## DataGrid
+
+Concrete subclassable Container: multi-column tabular data. Guide: [DataGrid widget page](../widgets/data-grid.md).
+
+| Member | Contract |
+| --- | --- |
+| Columns | DataGridColumnCollection: null throws; a column already in a grid throws InvalidOperationException before insertion |
+| Items | DataGridItemCollection of non-null objects (null throws ArgumentNullException). Removing items prunes the selection, the current cell and an active edit |
+| DataGridColumn | Header and Value non-null. Width/MinWidth finite and > 0, MaxWidth > 0; Width is clamped to the limits. CanEdit = SetValue set and neither column nor grid read-only |
+| Sort(column, direction) | Stable; column must be in Columns (ArgumentException) and direction defined. Items is never reordered |
+| SelectedItem / SetCurrentCell / ScrollIntoView | Items or columns not in the grid throw ArgumentException |
+| SelectionMode | DataGridSelectionMode None, Single, Extended; undefined values throw |
+| BeginEdit / CommitEdit / CancelEdit | BeginEdit returns false without an editable current cell. CommitEdit returns false and keeps editing when CellEditEnding cancels or SetValue returns false |
+| RowHeight / HeaderHeight | Finite, > 0. DisabledOpacity 0–1. Offsets finite (clamped) |
+| DrawCell / DrawHeader | Protected virtual; DataGridCellState flags RowSelected, RowHovered, Current, ReadOnly, Alternate |
+| SelectionChanged / Sorted / CellEditEnding / CellEditEnded | UI-thread events |
+
+Accessibility role Table; the value is "Header: text" for the current cell.
 
 ## Popup
 

@@ -1,7 +1,7 @@
 using Swealium.Graphics;
 namespace Swealium.Accessibility;
 
-public enum AccessibilityRole { Automatic,Window,Group,Button,Text,TextBox,Image,ScrollArea,Custom,CheckBox,RadioButton,Switch,Slider,ComboBox,List,ListItem }
+public enum AccessibilityRole { Automatic,Window,Group,Button,Text,TextBox,Image,ScrollArea,Custom,CheckBox,RadioButton,Switch,Slider,ComboBox,List,ListItem,Tree,Table }
 public enum AccessibilityLiveRegion { Off,Polite,Assertive }
 [Flags]
 public enum AccessibilityState { None=0,Enabled=1,Focusable=2,Focused=4,ReadOnly=8,Offscreen=16,Checked=32,Mixed=64,Protected=128,Expandable=256,Expanded=512,Selected=1024 }

@@ -16,12 +16,14 @@ Every exported widget is documented here, including the abstract base. Each page
 | [CheckBox](check-box.md) | Widget | Two- or three-state toggle with caption, Space activation and checked/mixed semantics |
 | [RadioButton](radio-button.md) | Widget | Mutually exclusive options grouped by parent or name, arrow-key navigation, one Tab stop per group |
 | [ToggleSwitch](toggle-switch.md) | Widget | Animated on/off switch with a draggable thumb, customizable track and thumb, and switch semantics |
-| [Slider](slider.md) | Widget | Range value with a draggable thumb, steps, ticks, vertical/reversed layouts and a value bubble |
+| [Slider](slider.md) | Widget | Value or two-thumb range with steps, ticks, vertical/reversed layouts and a value bubble |
 | [ComboBox](combo-box.md) | Widget | Drop-down list in a popup with keyboard navigation, type-ahead, disabled items and custom item drawing |
 | [DatePicker](date-picker.md) | Widget | Date field with a calendar flyout: month/year/decade views, limits, blackout dates and culture-aware names |
 | [ColorPicker](color-picker.md) | Container | Saturation/brightness spectrum, hue and alpha sliders, hex entry, preview and swatches |
 | [ColorSpectrum](color-spectrum.md) | Widget | The color picker's saturation/brightness area, usable on its own |
 | [ColorChannelSlider](color-channel-slider.md) | Widget | One-channel color slider (hue, saturation, value, alpha, red, green or blue) with a gradient track |
+| [TreeView](tree-view.md) | Widget | Hierarchical parent-child navigation with expand/collapse, lazy loading, multiple selection and type-ahead |
+| [DataGrid](data-grid.md) | Container | Multi-column tabular data with sorting, column resizing, row selection and in-place cell editing |
 | [Text](text.md) | Widget | Shaped paragraphs, bidi, wrapping, styled HTML text |
 | [TextBox](text-box.md) | Widget | Plain-text editing, selection, clipboard, history, preedit and candidates; input types, password masking, mobile keyboard options and a number spinner |
 | [DrawingCanvas](drawing-canvas.md) | Widget | Immediate-mode drawing callbacks, reusable large batches and automatic dense-plot detail |

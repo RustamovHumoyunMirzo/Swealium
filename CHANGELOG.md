@@ -20,6 +20,7 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
 - `--render-surface-demo` sample, smoke-tested in CI. CI also compiles the C header as C11 and C++11.
 - [Render surfaces guide](docs/render-surfaces.md) and [RenderSurface](docs/widgets/render-surface.md) widget page.
 - **Slider**: horizontal or vertical, optionally reversed. It supports steps, small and large changes, tick marks (beside the track or inline) with optional snapping, move-to-point or paging track presses, an opt-in mouse wheel, and a value bubble while dragging (`IsThumbToolTipEnabled = false` turns it off). The fill starts at the track's edge. Track, fill, thumb and ticks are all styleable.
+  - **Range mode** (`IsRangeEnabled`): two thumbs select `RangeStart`–`RangeEnd` with an optional `MinimumRange` gap. Presses move the nearer thumb, Tab/Shift+Tab switch thumbs, and accessibility reports and accepts "start – end".
 - **ComboBox**: a drop-down list for any items, with an item formatter, disabled items and placeholder text.
   - **Keyboard:** WinUI-style, with type-ahead letter search.
   - **Pointer:** hover highlight; long lists scroll with the wheel or a touch drag.
@@ -33,13 +34,23 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Month, year and decade views, full keyboard navigation and a Today button.
   - Min/max dates and blackout dates.
   - The culture's names, date format and first day of the week.
+- **TreeView**: hierarchical navigation over `TreeViewNode`s.
+  - Expand and collapse with the chevron, a double-click or the arrow keys. Children can be loaded lazily through `HasUnrealizedChildren` and the `Expanding` event.
+  - Single or multiple selection (Ctrl/Shift), `ItemInvoked`, type-ahead, optional guide lines, and smooth scrolling of large trees (only visible rows are drawn).
+  - Node collections reject cycles and nodes that already have a parent before inserting them.
+  - Every color and size is customizable, with a `DrawNode` override for custom rows.
+- **DataGrid**: multi-column tabular data for any objects, with columns defined by delegates.
+  - Click a header to sort (stable, three-state), drag a header edge to resize, or double-click it to fit.
+  - Single or extended row selection, a keyboard-driven current cell, and Ctrl+C copying as tab-separated text.
+  - In-place editing with F2 or a double-click. Enter, Tab and Escape commit or cancel. Validation goes through the column's `SetValue` and the `CellEditEnding` event, and rejected text keeps the editor open with a red border.
+  - Fixed header, two-way scrolling, gridlines, alternating rows, and `DrawCell`/`DrawHeader` overrides.
 - **Popup**: a floating layer next to an anchor widget, drawn above the window and hit-tested first.
   - Placement flips to the side with more room, and the popup stays inside the window.
   - Light dismiss on an outside press, Escape or focus loss. A press on the anchor only closes it.
   - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
-- **Accessibility**: `Slider`, `ComboBox`, `List` and `ListItem` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
-- `--picker-demo` sample, smoke-tested in CI.
+- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree` and `Table` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
+- `--picker-demo` and `--data-demo` samples, smoke-tested in CI.
 
 ## [0.5.0] - 2026-12-10
 
