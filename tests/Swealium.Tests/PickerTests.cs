@@ -133,6 +133,13 @@ internal static class PickerTests
         Check(slider.Value == 25, "Dragging follows the pointer along the track");
         input.ProcessPointer(Mouse(PointerEventKind.Up, new(start + travel * .25f, track.Y)));
         Check(!slider.IsDragging && !slider.IsToolTipOpen, "Release ends the drag and hides the bubble");
+        slider.IsThumbToolTipEnabled = false;
+        input.ProcessPointer(Mouse(PointerEventKind.Down, at75));
+        using (var bitmap = new SKBitmap(300, 100)) using (var surface = SKSurface.Create(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes)!)
+            WidgetRenderer.Render(surface.Canvas, input.Root!);
+        Check(slider.IsDragging && !slider.IsToolTipOpen && input.OpenPopups.Count == 0, "IsThumbToolTipEnabled=false shows no bubble while dragging");
+        input.ProcessPointer(Mouse(PointerEventKind.Up, at75));
+        slider.IsThumbToolTipEnabled = true; slider.Value = 25;
 
         slider.IsMoveToPointEnabled = false; Click(input, at75);
         Check(slider.Value == 35 && !slider.IsDragging, "Without move-to-point a track press steps by LargeChange");
@@ -161,6 +168,11 @@ internal static class PickerTests
         using var bmp = new SKBitmap(100, 24); using var surf = SKSurface.Create(bmp.Info, bmp.GetPixels(), bmp.RowBytes)!;
         LayoutEngine.Layout(row, new(100, 24)); WidgetRenderer.Render(surf.Canvas, row);
         Check(bmp.GetPixel(20, 12).Green > 120 && bmp.GetPixel(85, 12).Red > 150 && bmp.GetPixel(50, 12).Red > 240 && bmp.GetPixel(50, 12).Green > 240, "Fill, track and thumb pixels");
+        // The fill reaches the track's start edge: no bare track between the edge and the fill, even at Minimum.
+        pixels.Value = 10; surf.Canvas.Clear(SKColors.Black); WidgetRenderer.Render(surf.Canvas, row);
+        Check(bmp.GetPixel(1, 12).Green > 120 && bmp.GetPixel(1, 12).Red < 60, $"Fill starts at the track edge ({bmp.GetPixel(1, 12)})");
+        pixels.IsDirectionReversed = true; surf.Canvas.Clear(SKColors.Black); WidgetRenderer.Render(surf.Canvas, row);
+        Check(bmp.GetPixel(98, 12).Green > 120 && bmp.GetPixel(98, 12).Red < 60 && bmp.GetPixel(30, 12).Red > 150, "Reversed fill starts at the right edge");
     }
 
     internal static void ComboBoxBehavior()

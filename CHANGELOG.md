@@ -19,7 +19,7 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
 - Fallbacks instead of failures on software-rendered windows or mismatched backends, reported through `Status`, `StatusMessage` and `StatusChanged`.
 - `--render-surface-demo` sample, smoke-tested in CI. CI also compiles the C header as C11 and C++11.
 - [Render surfaces guide](docs/render-surfaces.md) and [RenderSurface](docs/widgets/render-surface.md) widget page.
-- **Slider**: horizontal or vertical, optionally reversed. It supports steps, small and large changes, tick marks (beside the track or inline) with optional snapping, move-to-point or paging track presses, an opt-in mouse wheel, and a value bubble while dragging. Track, fill, thumb and ticks are all styleable.
+- **Slider**: horizontal or vertical, optionally reversed. It supports steps, small and large changes, tick marks (beside the track or inline) with optional snapping, move-to-point or paging track presses, an opt-in mouse wheel, and a value bubble while dragging (`IsThumbToolTipEnabled = false` turns it off). The fill starts at the track's edge. Track, fill, thumb and ticks are all styleable.
 - **ComboBox**: a drop-down list for any items, with an item formatter, disabled items and placeholder text.
   - **Keyboard:** WinUI-style, with type-ahead letter search.
   - **Pointer:** hover highlight; long lists scroll with the wheel or a touch drag.

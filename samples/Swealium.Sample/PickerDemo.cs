@@ -44,9 +44,11 @@ internal static class PickerDemo
                 ThumbRadii = new CornerRadii(6), ValueFormatter = v => v.ToString("P0", CultureInfo.CurrentCulture) };
             var vertical = new Slider { Orientation = Orientation.Vertical, Height = 120, Value = 70, IsWheelEnabled = true };
             var disabledSlider = new Slider { Value = 30, IsEnabled = false, WidthSizing = SizingMode.Fill };
+            var quiet = new Slider { Value = 55, IsThumbToolTipEnabled = false, WidthSizing = SizingMode.Fill };
             sliders.Children.Add(volumeLabel); sliders.Children.Add(volume);
             sliders.Children.Add(new Text { Content = "Ticks, snapping to whole numbers", Style = muted }); sliders.Children.Add(ticks);
             sliders.Children.Add(new Text { Content = "Custom track and square thumb, percent bubble", Style = muted }); sliders.Children.Add(custom);
+            sliders.Children.Add(new Text { Content = "No value bubble while dragging", Style = muted }); sliders.Children.Add(quiet);
             sliders.Children.Add(new Text { Content = "Vertical (mouse wheel enabled) and disabled", Style = muted });
             var row = new Container { Layout = LayoutMode.Horizontal, Gap = 16, HeightSizing = SizingMode.Content };
             row.Children.Add(vertical); row.Children.Add(disabledSlider);

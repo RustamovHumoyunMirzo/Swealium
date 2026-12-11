@@ -21,14 +21,14 @@ volume.ValueChanged += () => player.Volume = volume.Value / 100;
 | IsDirectionReversed | false; Minimum on the right (horizontal) or top (vertical) |
 | IsMoveToPointEnabled | true; a track press jumps there and starts dragging. False steps by LargeChange toward the press |
 | IsWheelEnabled | false, so scrolling a page is not hijacked |
-| IsThumbToolTipEnabled | true; a value bubble follows the thumb while dragging, drawn in a [popup](popup.md) so it is never clipped |
+| IsThumbToolTipEnabled | true; a value bubble follows the thumb while dragging, drawn in a [popup](popup.md) so it is never clipped. Set false to show no bubble (it closes immediately if already showing) |
 | ValueFormatter | Up to two decimals in the current culture; used by the bubble and as the accessibility value |
 | ToolTipStyle / ToolTipBackground | 12-unit white text / RGBA(38,42,52,235) |
 | PreferredLength | 160; length along the track when the layout does not stretch it |
 | TrackThickness / TrackRadii | 4 / null = pill |
 | ThumbSize / ThumbRadii / ThumbBorderThickness | 20 / null = circle / 2 |
 | TickLength | 5 |
-| TrackColor / FillColor / HoverFillColor | RGB(208,213,222) / RGB(52,89,160) / RGB(65,111,193). The fill runs from Minimum to the thumb; Transparent hides it |
+| TrackColor / FillColor / HoverFillColor | RGB(208,213,222) / RGB(52,89,160) / RGB(65,111,193). The fill runs from the track's Minimum edge to the thumb center; Transparent hides it |
 | ThumbColor / PressedThumbColor | White / RGB(226,233,246) |
 | ThumbBorderColor / HoverThumbBorderColor | RGB(52,89,160) / RGB(65,111,193) |
 | TickColor / DisabledOpacity | RGB(140,147,160) / 0.45 |
@@ -50,6 +50,7 @@ var opacity = new Slider
     ValueFormatter = v => v.ToString("P0"),
 };
 var rating = new Slider { Maximum = 10, TickFrequency = 1, TickPlacement = SliderTickPlacement.After, SnapsToTicks = true };
+var quiet = new Slider { IsThumbToolTipEnabled = false }; // no value bubble while dragging
 ```
 
 ## Accessibility

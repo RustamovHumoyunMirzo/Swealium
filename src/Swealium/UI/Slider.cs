@@ -169,7 +169,10 @@ public class Slider : Widget
         bool enabled = IsInteractable, hover = enabled && (IsPointerOver || IsDragging);
         CornerRadii trackRadii = (TrackRadii ?? new CornerRadii(trackThickness / 2)).Normalize(new(track.Width, track.Height));
         context.FillRectangle(track, Fade(TrackColor, enabled), trackRadii);
-        float thumbMain = PositionOf(value), origin = PositionOf(minimum);
+        // The fill runs from the track's Minimum end (not the thumb's Minimum position) to the thumb center, so no
+        // bare track shows between the edge and the fill.
+        bool minimumAtEnd = Vertical != IsDirectionReversed;
+        float thumbMain = PositionOf(value), origin = Vertical ? (minimumAtEnd ? track.Y + track.Height : track.Y) : (minimumAtEnd ? track.X + track.Width : track.X);
         Color fill = Fade(hover ? HoverFillColor : FillColor, enabled);
         if (fill.A > 0 && thumbMain != origin)
         {
