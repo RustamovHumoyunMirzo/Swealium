@@ -2,7 +2,7 @@
 
 [Documentation index](README.md) · [Installation](getting-started.md) · [Deployment](platforms.md)
 
-The framework package is `Swealium`. Version is defined in `src/Swealium/Swealium.csproj`; the current version is **0.6.0** (the first release was 0.1.0). Releases publish to the official https://api.nuget.org/v3/index.json feed.
+The framework package is `Swealium`. Version is defined in `src/Swealium/Swealium.csproj`; the current version is **0.8.0** (the first release was 0.1.0). Releases publish to the official https://api.nuget.org/v3/index.json feed.
 
 ## One-time publisher setup
 
@@ -26,7 +26,7 @@ The new-package scope is needed for the first publication; future versions also 
 
 1. Set the csproj Version, update version-specific install/docs examples, move the [changelog](../CHANGELOG.md)'s entries from "Unreleased" to the new version with today's date, and commit to main.
 2. Wait for the ordinary build workflow to pass.
-3. Publish a GitHub release with the matching tag, such as **v0.6.0**. Plain **0.6.0** is also accepted. The tagged commit must belong to main's history.
+3. Publish a GitHub release with the matching tag, such as **v0.8.0**. Plain **0.8.0** is also accepted. The tagged commit must belong to main's history.
 4. The `Publish NuGet release` workflow validates the tag/version and requires a successful full build workflow for that exact commit. It reuses an existing successful push build, or runs the reusable three-platform build, integration tests, documentation checks, sample smokes and NuGet-only consumer test when none exists.
 5. Only when validation succeeds does it build the release package/symbols from that exact tag, attach them to the GitHub release, authenticate through OIDC, and push to nuget.org.
 
@@ -40,7 +40,7 @@ NuGet may take time to validate/index an accepted upload. The GitHub release ass
 dotnet build -c Release
 dotnet run --project tests/Swealium.Tests -c Release --no-build
 dotnet pack src/Swealium -c Release --no-build -o artifacts/packages
-python tools/check_package.py artifacts/packages --release-tag v0.6.0
+python tools/check_package.py artifacts/packages --release-tag v0.8.0
 ```
 
 The checker requires matching package/project versions, license, author/repository/commit metadata, README/LICENSE/docs, XML API comments, portable symbols and all declared transitive dependencies. It rejects accidentally bundled sample fonts. SDK-generated Source Link and the repository commit support debugging from the .snupkg.
@@ -48,8 +48,8 @@ The checker requires matching package/project versions, license, author/reposito
 `tests/Swealium.PackageSmoke` intentionally has **only one PackageReference** to Swealium. It is outside the source solution so a normal source build does not need an already-published Swealium. After packing, CI restores this consumer from the local artifact feed plus nuget.org, then uses only public APIs to exercise native raster rendering, shaping/fonts, HTML, SVG, image decoding, SDL window creation and presentation.
 
 ```sh
-dotnet restore tests/Swealium.PackageSmoke --configfile tests/Swealium.PackageSmoke/NuGet.Config -p:SwealiumPackageVersion=0.6.0
-dotnet run --project tests/Swealium.PackageSmoke -c Release --no-restore -p:SwealiumPackageVersion=0.6.0
+dotnet restore tests/Swealium.PackageSmoke --configfile tests/Swealium.PackageSmoke/NuGet.Config -p:SwealiumPackageVersion=0.8.0
+dotnet run --project tests/Swealium.PackageSmoke -c Release --no-restore -p:SwealiumPackageVersion=0.8.0
 ```
 
 For headless execution set SDL_VIDEO_DRIVER=dummy and SDL_RENDER_DRIVER=software in the process environment before launching. This test checks native dependency resolution; normal desktop display behavior is validated separately. NuGet cannot install OS drivers, display servers or fonts; see [platform prerequisites](getting-started.md#requirements).

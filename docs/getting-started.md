@@ -12,7 +12,7 @@ Add just the Swealium package to a .NET 10 console application:
 
 ```sh
 dotnet new console -n MyApp -f net10.0
-dotnet add MyApp package Swealium --version 0.6.0
+dotnet add MyApp package Swealium --version 0.8.0
 ```
 
 NuGet restores the managed dependencies and platform-native SDL3, Skia and HarfBuzz binaries automatically. There is no separate list of backend packages to add, and no SDL/Skia DLL download step. Publish your app for its target RID as described in [deployment](platforms.md#consumer-publishing). Keep the resolved native assets; do not replace them with arbitrary SDL2 or different Skia versions.
