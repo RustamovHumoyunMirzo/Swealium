@@ -153,6 +153,7 @@ public sealed partial class InputManager
         if(e.Kind==PointerEventKind.Up)state.Buttons&=~ButtonFlag(e.Button);
         e.Buttons=state.Buttons;
         Widget? hit = HitTest(e.WindowPosition);
+        if (e.Kind == PointerEventKind.Down) altTapPending = false;
         if (e.Kind == PointerEventKind.Down && popups.Count > 0 && DismissForPress(hit))
         {
             // The press closed the anchor's own popup; do not let it reopen it.
@@ -169,7 +170,7 @@ public sealed partial class InputManager
             Widget? focusTarget = hit;
             while (focusTarget is not null && !focusTarget.IsFocusable) focusTarget = focusTarget.Parent;
             // Pressing non-focusable popup content (such as a list item) keeps focus on the popup's owner.
-            if(e.IsPrimary&&!(focusTarget is null&&PopupOf(hit) is not null))Focus(focusTarget);
+            if(e.IsPrimary&&!(focusTarget is null&&PopupOf(hit) is not null)&&hit?.KeepsFocusOnPress!=true)Focus(focusTarget);
         }
         Widget? pressed = state.Pressed;
         bool release = e.Kind == PointerEventKind.Up && e.Button == PointerButton.Primary;
@@ -177,6 +178,7 @@ public sealed partial class InputManager
         if (target is not null) Route(target, e, widget => Deliver(widget, e));
         if (release && !state.Cancelled && !e.Handled && pressed is not null && ReferenceEquals(pressed, hit) && IsAttached(pressed))
             pressed.PerformClick();
+        if (e.Kind == PointerEventKind.Up && e.Button == PointerButton.Secondary && !e.Handled && !state.Cancelled) OpenContextMenu(hit, e.WindowPosition);
         if(release&&e.DeviceKind==PointerDeviceKind.Touch){UpdateHover(state,null);pointers.Remove(e.PointerId);}
     }
     public void ProcessKey(KeyEvent e)
@@ -190,12 +192,14 @@ public sealed partial class InputManager
         e.Modifiers |= heldModifiers.Aggregate(KeyModifiers.None,(value,key)=>value|Modifier(key));
         Modifiers=e.Modifiers;
         Validate();
+        TrackAltTap(e);
         if (drag is { } dragging)
         {
             if (e.IsDown && e.Key == Key.Escape) { CancelDrag(dragging); e.Handled = true; return; }
             if (Modifier(e.Key) != KeyModifiers.None) UpdateDragTarget(dragging, dragging.Position, Modifiers);
         }
         if (FocusedWidget is { } focused) Route(focused, e, widget => widget.RaiseKey(e));
+        ProcessMenuKeys(e);
         if (!e.Handled && e.IsDown && e.Key == Key.Escape && popups.Count > 0 && popups[^1].IsLightDismissEnabled)
         {
             popups[^1].Close(PopupCloseReason.Escape);

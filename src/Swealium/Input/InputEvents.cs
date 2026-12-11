@@ -22,7 +22,9 @@ public enum Key
     F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
     LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt, LeftSuper, RightSuper,
     /// <summary>Android system Back, or an application-control Back key on desktop keyboards.</summary>
-    Back
+    Back,
+    /// <summary>The Menu (Application) key that opens context menus.</summary>
+    ContextMenu
 }
 public abstract class InputEvent
 {

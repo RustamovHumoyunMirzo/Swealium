@@ -99,6 +99,13 @@ public abstract class Widget
     public Stroke Stroke { get=>localStroke??(IsFocused?FocusStroke:GetDefaultStroke());set=>localStroke=value; }
     public Outline Outline {get;set;}
     public Stroke FocusStroke { get; set; }
+    /// <summary>
+    /// Menu shown on a secondary-button (right) click, Shift+F10 or the Menu key while this widget or a descendant has
+    /// focus. The nearest ancestor with a context menu wins. Default null.
+    /// </summary>
+    public MenuFlyout? ContextFlyout { get; set; }
+    /// <summary>Pressing the widget leaves focus where it is (menu bars).</summary>
+    internal virtual bool KeepsFocusOnPress => false;
     public bool IsStrokeSet => localStroke.HasValue;
     public void ResetStroke() => localStroke=null;
     protected virtual Stroke GetDefaultStroke() => default;

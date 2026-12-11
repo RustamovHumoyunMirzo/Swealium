@@ -130,6 +130,13 @@ Run("tab control selection, content, keyboard, closing, adding, overflow, reorde
 Run("tab control indicator, animation, pill and card rendering",Swealium.Tests.TabTests.TabControlRendering);
 Run("built-in scrollbars in tree view, data grid and combo box lists",Swealium.Tests.TabTests.SharedScrollBars);
 Run("tab control accessibility",Swealium.Tests.TabTests.Accessibility);
+Run("access-key text, key gestures and menu item types",Swealium.Tests.MenuTests.AccessTextAndItems);
+Run("menu bar Alt access keys, Alt tap, F10, arrows, submenus and shortcuts",Swealium.Tests.MenuTests.MenuBarKeyboard);
+Run("menu bar pointer, submenus, light dismiss and access-key underline",Swealium.Tests.MenuTests.MenuBarPointer);
+Run("context menus and menu buttons",Swealium.Tests.MenuTests.ContextMenuAndButton);
+Run("menu scrolling with the built-in scrollbar",Swealium.Tests.MenuTests.MenuScrolling);
+Run("accordion expand modes, keyboard and focus",Swealium.Tests.MenuTests.AccordionBehavior);
+Run("accordion animation and variants",Swealium.Tests.MenuTests.AccordionAnimationAndRendering);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

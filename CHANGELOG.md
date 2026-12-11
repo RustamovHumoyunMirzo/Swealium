@@ -49,14 +49,22 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Overflow scrolling with arrow buttons and the wheel, and an animated selection indicator that can be turned off.
   - Keyboard: arrows, Home/End, Ctrl+Tab and Ctrl+Page Up/Down. Unselected pages keep their state while hidden.
   - Every size and color is customizable, with a `DrawTab` override.
+- **Menus**: `MenuBar`, `MenuFlyout` (drop-down, context and sub menus) and `MenuButton` (drop-down and split).
+  - Item types: commands, `ToggleMenuItem`, `RadioMenuItem` groups, submenus, `MenuSeparator` and `MenuHeader`, with icons, descriptions, disabled and hidden items.
+  - Access keys like desktop menus: "&File" underlines F and Alt+F opens it. Tapping Alt or pressing F10 activates the bar, the arrows move between titles and menus, letters pick items, and Escape steps back. Underlines show while Alt is held, or always.
+  - `KeyGesture` shortcuts (Ctrl+S) shown in menus and working anywhere in the window.
+  - `Widget.ContextFlyout` opens on right-click, Shift+F10 or the new `Key.ContextMenu`.
+  - Every color, font and size lives in the `MenuStyle` record, and tall menus scroll with the built-in scrollbar.
+- **Accordion**: collapsible sections in multiple, single or single-always-open modes, bordered, separated or flush, with animated height, a rotating chevron, icons and descriptions, and keyboard navigation.
+- `Popup.AnchorRect` places a popup next to a rectangle (such as the pointer) instead of the anchor's bounds.
 - **One scrollbar everywhere**: ComboBox lists, TreeView and DataGrid use the built-in `ScrollContainer` scrollbar, with the same `ScrollBarStyle`, visibility and overlay options, `DrawScrollBar` override, thumb dragging and track paging.
 - **Popup**: a floating layer next to an anchor widget, drawn above the window and hit-tested first.
   - Placement flips to the side with more room, and the popup stays inside the window.
   - Light dismiss on an outside press, Escape or focus loss. A press on the anchor only closes it.
   - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
-- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table` and `TabList` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
-- `--picker-demo`, `--data-demo` and `--tab-demo` samples, smoke-tested in CI.
+- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu` and `MenuItem` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
+- `--picker-demo`, `--data-demo`, `--tab-demo` and `--menu-demo` samples, smoke-tested in CI.
 
 ## [0.5.0] - 2026-12-10
 

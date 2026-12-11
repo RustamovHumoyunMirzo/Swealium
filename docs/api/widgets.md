@@ -392,6 +392,68 @@ Concrete subclassable Container: tabbed pages. Guide: [TabControl widget page](.
 
 Accessibility role TabList; the value is the selected header; SetValue selects by header.
 
+## MenuBar
+
+Concrete subclassable Widget: a desktop menu bar. Guide: [MenuBar widget page](../widgets/menu-bar.md).
+
+| Member | Contract |
+| --- | --- |
+| Items | MenuItemCollection of titles: null throws ArgumentNullException; an item already in a menu, or one that would contain itself, throws InvalidOperationException before insertion |
+| TextStyle / MenuStyle | Non-null and validated |
+| ItemPadding / ItemSpacing | Finite, ≥ 0 |
+| GetMenu(item) | ArgumentNullException for null; ArgumentException for items that are not titles of this bar |
+| Access keys | Alt+letter or digit opens the matching title; an Alt tap or F10 activates the bar; Escape steps back; `AreAccessKeysEnabled` turns them off |
+| Shortcuts | `MenuItem.Shortcut` of enabled, visible items without submenus invoke them when no widget handled the key; `AreShortcutsEnabled` turns them off |
+| DrawTitle(context, item, bounds, state, showAccessKey) | Protected virtual; MenuBarItemState flags Hovered, Highlighted, Open, Disabled |
+| ItemInvoked / MenuOpened / MenuClosed | UI-thread events; OnItemInvoked runs before ItemInvoked |
+
+Accessibility role MenuBar; the value is the open or highlighted title.
+
+## MenuFlyout
+
+Plain class (not a Widget): a menu in a popup. Guide: [MenuFlyout page](../widgets/menu-flyout.md).
+
+| Member | Contract |
+| --- | --- |
+| Items | MenuItemCollection (see MenuBar.Items) of MenuItem, ToggleMenuItem, RadioMenuItem, MenuSeparator and MenuHeader |
+| Style | MenuStyle: non-null text styles and scrollbar style; sizes finite and > 0 (ItemHeight, DescriptionItemHeight, HeaderHeight, IconSize, MinWidth, MaxWidth, AccessKeyUnderlineThickness) or ≥ 0 (the rest); SubmenuOpenDelay ≥ 0; else ArgumentOutOfRangeException |
+| ShowAt(anchor) / ShowAt(anchor, point) | ArgumentNullException for null; false when there are no visible items or the anchor is not in an input tree |
+| MenuItem.Text / MenuHeader.Text / RadioMenuItem.GroupName | Non-null |
+| MenuItem.PerformClick() | Does nothing for disabled items and items with submenus |
+| KeyGesture.Matches(e) | Key down with exactly the gesture's Ctrl/Alt/Shift/Super modifiers |
+| AccessText.Parse(text, useFirstLetter) | ArgumentNullException for null; "&&" is a literal ampersand |
+| Widget.ContextFlyout | Secondary-button release, Shift+F10 or Key.ContextMenu opens the nearest ancestor's menu |
+
+Open menus have accessibility role Menu. `Popup.AnchorRect` places any popup next to a window-space rectangle instead of the anchor's bounds.
+
+## MenuButton
+
+Concrete subclassable Button that opens a MenuFlyout. Guide: [MenuButton widget page](../widgets/menu-button.md).
+
+| Member | Contract |
+| --- | --- |
+| Flyout | Non-null; replacing it closes the old menu |
+| IsSplit | false: a click opens the menu. true: the main part raises Click, the arrow part opens the menu |
+| ArrowWidth | Finite, > 0 |
+
+Down or Alt+Up opens the menu with the first item highlighted. Accessibility role Button with Expandable, and Expanded while open.
+
+## Accordion
+
+Concrete subclassable Container: collapsible sections. Guide: [Accordion widget page](../widgets/accordion.md).
+
+| Member | Contract |
+| --- | --- |
+| Items | AccordionItemCollection: null throws ArgumentNullException; a section already in an accordion throws InvalidOperationException before insertion |
+| AccordionItem.Header / Content | Header non-null. Content is hosted only while expanded or animating; it must not have another parent |
+| ExpandMode | Multiple, Single, SingleAlwaysOpen; undefined values throw ArgumentOutOfRangeException |
+| HeaderHeight / DescriptionHeaderHeight | Finite, > 0. HeaderPadding, IconWidth, SectionSpacing ≥ 0. AnimationDuration ≥ 0 |
+| Toggle(item) | ArgumentNullException for null; ignored for disabled sections; SingleAlwaysOpen keeps the open section |
+| DrawHeader(context, item, bounds, state, progress) / DrawChevron | Protected virtual; AccordionHeaderState flags Hovered, Pressed, Expanded, Focused, Disabled |
+| Expanded / Collapsed | UI-thread events after the state changes; OnExpanded / OnCollapsed run first |
+
+Accessibility role Group; the value is the focused header with Expandable/Expanded; Invoke toggles it and SetValue focuses a header by name.
+
 ## Popup
 
 Plain class (not a Widget) that floats content above an input tree. Guide: [Popup](../widgets/popup.md).

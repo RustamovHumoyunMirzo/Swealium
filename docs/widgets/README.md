@@ -25,6 +25,10 @@ Every exported widget is documented here, including the abstract base. Each page
 | [TreeView](tree-view.md) | Widget | Hierarchical parent-child navigation with expand/collapse, lazy loading, multiple selection and type-ahead |
 | [DataGrid](data-grid.md) | Container | Multi-column tabular data with sorting, column resizing, row selection and in-place cell editing |
 | [TabControl](tab-control.md) | Container | Tabbed pages on any side: underline, card or pill headers; closable, reorderable and addable tabs; overflow scrolling |
+| [Accordion](accordion.md) | Container | Collapsible sections in multiple, single or single-always-open modes; bordered, separated or flush; animated |
+| [MenuBar](menu-bar.md) | Widget | Desktop menu bar with Alt+letter access keys, underlined mnemonics, Alt/F10 keyboard mode and window-wide shortcuts |
+| [MenuFlyout](menu-flyout.md) | Class | Drop-down, context and sub menus: commands, check and radio items, headers, separators, icons, descriptions and shortcuts |
+| [MenuButton](menu-button.md) | Button | Drop-down and split buttons that open a menu |
 | [Text](text.md) | Widget | Shaped paragraphs, bidi, wrapping, styled HTML text |
 | [TextBox](text-box.md) | Widget | Plain-text editing, selection, clipboard, history, preedit and candidates; input types, password masking, mobile keyboard options and a number spinner |
 | [DrawingCanvas](drawing-canvas.md) | Widget | Immediate-mode drawing callbacks, reusable large batches and automatic dense-plot detail |

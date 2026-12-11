@@ -119,6 +119,7 @@ internal static class SdlInput
         >= 30 and <= 39 => Key.D1 + (scan - 30),
         >= 58 and <= 69 => Key.F1 + (scan - 58),
         282 => Key.Back,
+        101 or 118 => Key.ContextMenu,
         40 => Key.Enter, 41 => Key.Escape, 42 => Key.Backspace, 43 => Key.Tab, 44 => Key.Space,
         73 => Key.Insert, 74 => Key.Home, 75 => Key.PageUp, 76 => Key.Delete, 77 => Key.End, 78 => Key.PageDown,
         79 => Key.Right, 80 => Key.Left, 81 => Key.Down, 82 => Key.Up,

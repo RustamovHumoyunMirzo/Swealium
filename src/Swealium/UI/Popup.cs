@@ -57,6 +57,11 @@ public class Popup
     public Point Offset { get => offset; set { if (!float.IsFinite(value.X) || !float.IsFinite(value.Y)) throw new ArgumentOutOfRangeException(nameof(value)); offset = value; } }
     /// <summary>Make the popup at least as wide (Top/Bottom) or tall (Left/Right) as the anchor. Default false.</summary>
     public bool MatchAnchorSize { get; set; }
+    /// <summary>
+    /// Window-space rectangle to place the popup next to instead of the anchor's bounds, such as a pointer position
+    /// (a zero-size rectangle) for context menus or a row for submenus. Null uses the anchor. Default null.
+    /// </summary>
+    public Rect? AnchorRect { get; set; }
     /// <summary>Close on an outside press, Escape or focus loss. Default true.</summary>
     public bool IsLightDismissEnabled { get; set; } = true;
 
@@ -113,7 +118,7 @@ public class Popup
     {
         if (content is null || anchor is null || owner?.Root is not { } root) return;
         Size window = root.LayoutViewport ?? new(root.ActualWidth, root.ActualHeight);
-        Rect a = anchor.TransformedBounds;
+        Rect a = AnchorRect ?? anchor.TransformedBounds;
         float availableWidth = Math.Max(0, window.Width - 2 * margin), availableHeight = Math.Max(0, window.Height - 2 * margin);
         bool vertical = placement is PopupPlacement.Bottom or PopupPlacement.Top;
         float below = window.Height - margin - (a.Y + a.Height + spacing), above = a.Y - spacing - margin;
