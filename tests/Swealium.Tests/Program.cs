@@ -140,6 +140,11 @@ Run("accordion animation and variants",Swealium.Tests.MenuTests.AccordionAnimati
 Run("tooltip delays, placement, fade, keyboard focus, touch and suppression",Swealium.Tests.WindowingTests.ToolTipBehavior);
 Run("content dialog modality, focus trap, results, stacking, dragging and animation",Swealium.Tests.WindowingTests.ContentDialogBehavior);
 Run("window hit regions, title bar, managed moves, drop targets and dialog placement",Swealium.Tests.WindowingTests.WindowChromeAndMoves);
+Run("splitter sizing, dragging, collapsing, deferred resize and persistence",Swealium.Tests.SplitterProgressTests.SplitterBehavior);
+Run("splitter keyboard, focus ring, vertical layout and divider drawing",Swealium.Tests.SplitterProgressTests.SplitterKeyboardAndRendering);
+Run("progress view values, animation, states and layout",Swealium.Tests.SplitterProgressTests.ProgressViewBehavior);
+Run("progress view bar, ring, segments and indeterminate rendering",Swealium.Tests.SplitterProgressTests.ProgressViewRendering);
+Run("splitter and progress view accessibility",Swealium.Tests.SplitterProgressTests.Accessibility);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

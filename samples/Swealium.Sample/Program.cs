@@ -287,6 +287,11 @@ if(args.Contains("--window-demo"))
     WindowDemo.Run(smokeTest);
     return;
 }
+if(args.Contains("--splitter-demo"))
+{
+    SplitterDemo.Run(smokeTest);
+    return;
+}
 if(args.Contains("--menu-demo"))
 {
     MenuDemo.Run(smokeTest);

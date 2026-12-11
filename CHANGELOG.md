@@ -66,6 +66,15 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
 - **Docking support**: `SwealiumWindow.BeginMove` moves a window with the pointer and reports the window under it on every step (`Moving`, `MoveCompleted`, `TargetWindow`, `TargetPoint`), for drop zones and tear-off panels. `CancelMove`, `ScreenBounds`, `PointToScreen`/`PointFromScreen`, `ToggleMaximize`, `SwealiumApplication.WindowAt`, `WindowsInActivationOrder` and `ActiveWindow`.
 - `WindowOptions.StartupLocation` (center on screen or owner); `ShowDialog` windows center over their owner by default.
 - A single-line `TextBox` without a `Submitted` handler now passes Enter to its parents, so it can trigger a dialog's default button.
+- **Splitter**: panes side by side or stacked, with a draggable divider between each pair.
+  - Pane sizes start from a `GridLength` (fixed, content or weighted), and only weighted panes absorb a window resize. `MinSize`, `MaxSize` and locked panes limit dragging.
+  - Collapsible panes snap shut when dragged small and remember their size. `Collapse`, `Expand`, `ResetSizes`, and `GetSizes`/`SetSizes` to save a layout.
+  - Live or deferred (preview line) resizing, a wide grab area, Escape to cancel, and double-click to reset or collapse.
+  - Dividers are Tab stops: the arrow keys move them, Home and End go to the limits, and Enter collapses. Colors, grip and a `DrawDivider` override are customizable.
+- **ProgressView**: progress as a `Bar` or a `Ring`.
+  - Determinate values animate smoothly. Indeterminate mode loops a sweeping bar or a turning arc.
+  - Buffer value, stepped segments, label, description and value text, and paused, error and success states.
+  - Vertical and reversed bars, counterclockwise rings, rounded caps, and gradient colors.
 - **Accordion**: collapsible sections in multiple, single or single-always-open modes, bordered, separated or flush, with animated height, a rotating chevron, icons and descriptions, and keyboard navigation.
 - `Popup.AnchorRect` places a popup next to a rectangle (such as the pointer) instead of the anchor's bounds.
 - **One scrollbar everywhere**: ComboBox lists, TreeView and DataGrid use the built-in `ScrollContainer` scrollbar, with the same `ScrollBarStyle`, visibility and overlay options, `DrawScrollBar` override, thumb dragging and track paging.
@@ -74,8 +83,8 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Light dismiss on an outside press, Escape or focus loss. A press on the anchor only closes it.
   - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
-- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu` and `MenuItem` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
-- `--picker-demo`, `--data-demo`, `--tab-demo`, `--menu-demo` and `--window-demo` samples, smoke-tested in CI.
+- **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu`, `MenuItem`, `ProgressBar` and `Separator` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
+- `--picker-demo`, `--data-demo`, `--tab-demo`, `--menu-demo`, `--window-demo` and `--splitter-demo` samples, smoke-tested in CI.
 
 ## [0.5.0] - 2026-12-10
 

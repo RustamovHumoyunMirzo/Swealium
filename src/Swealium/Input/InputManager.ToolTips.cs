@@ -10,6 +10,8 @@ public sealed partial class InputManager
     private Widget? tipCandidate, tipFocus;
     private long tipSince, tipOpenedAt, tipClosedAt = long.MinValue / 2, touchSince;
     private bool tipSuppressed, tipFromKeyboard, tipFromTouch, lastInputKeyboard;
+    /// <summary>True when the most recent input was a key rather than a pointer: used to show focus rings only for keyboard focus.</summary>
+    internal bool LastInputWasKeyboard => lastInputKeyboard;
     private Contact? touchHold;
     private Point touchStart;
 

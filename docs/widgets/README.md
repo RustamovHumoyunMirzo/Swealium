@@ -29,10 +29,12 @@ Every exported widget is documented here, including the abstract base. Each page
 | [ContentDialog](content-dialog.md) | Container | In-window modal dialog with overlay, focus trap, default/cancel buttons, validation, stacking, dragging and animation |
 | [WindowDragHandle](window-drag-handle.md) | Container | Area that drags its window natively or with managed moves that report drop targets for docking and tear-off |
 | [TitleBar](title-bar.md) | WindowDragHandle | Custom title bar for borderless windows with icon, title, child widgets and caption buttons |
+| [Splitter](splitter.md) | Container | Resizable panes with draggable, keyboard-accessible dividers; fixed, content or weighted sizes; limits, collapsing and saved layouts |
 | [Accordion](accordion.md) | Container | Collapsible sections in multiple, single or single-always-open modes; bordered, separated or flush; animated |
 | [MenuBar](menu-bar.md) | Widget | Desktop menu bar with Alt+letter access keys, underlined mnemonics, Alt/F10 keyboard mode and window-wide shortcuts |
 | [MenuFlyout](menu-flyout.md) | Class | Drop-down, context and sub menus: commands, check and radio items, headers, separators, icons, descriptions and shortcuts |
 | [MenuButton](menu-button.md) | Button | Drop-down and split buttons that open a menu |
+| [ProgressView](progress-view.md) | Widget | Bar or ring progress: determinate with smooth animation or indeterminate, buffer, segments, labels, value text and paused/error/success states |
 | [Text](text.md) | Widget | Shaped paragraphs, bidi, wrapping, styled HTML text |
 | [TextBox](text-box.md) | Widget | Plain-text editing, selection, clipboard, history, preedit and candidates; input types, password masking, mobile keyboard options and a number spinner |
 | [DrawingCanvas](drawing-canvas.md) | Widget | Immediate-mode drawing callbacks, reusable large batches and automatic dense-plot detail |

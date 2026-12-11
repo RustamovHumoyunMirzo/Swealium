@@ -510,6 +510,40 @@ Concrete subclassable WindowDragHandle: a custom title bar. Guide: [TitleBar wid
 
 Caption buttons are Client regions; the rest of the bar follows Mode.
 
+## Splitter
+
+Concrete subclassable Container: resizable panes. Guide: [Splitter widget page](../widgets/splitter.md).
+
+| Member | Contract |
+| --- | --- |
+| Panes | SplitterPaneCollection: null throws ArgumentNullException; a pane already in a splitter throws InvalidOperationException before insertion. Children are managed by the splitter |
+| SplitterPane.Length / MinSize / MaxSize / CollapsedSize | Length is a GridLength. Sizes are ≥ 0 (MaxSize may be infinite), else ArgumentOutOfRangeException. Content must not have another parent |
+| Orientation / GripStyle / DoubleClickAction | Undefined values throw ArgumentOutOfRangeException |
+| DividerThickness / DividerHitExtent / GripLength / CollapseThreshold | Finite, ≥ 0. KeyboardStep and LargeKeyboardStep > 0 |
+| SetSizes(sizes) | One finite, non-negative size per pane, else ArgumentException / ArgumentOutOfRangeException. Fraction panes, then all panes, absorb any difference from the space available |
+| MoveDivider(index, delta) | Index below DividerCount and finite delta, else ArgumentOutOfRangeException. Returns false when nothing moved |
+| Collapse / Expand / ToggleCollapse(pane) | ArgumentNullException for null; ArgumentException for a pane of another splitter |
+| ResizeStarting / ResizeCompleted / SizesChanged / PaneCollapsed / PaneExpanded | UI-thread events. ResizeStarting can cancel; SizesChanged is not raised when the splitter itself resizes |
+| DrawDivider(context, band, state, index) | Protected virtual; SplitterDividerState flags Hovered, Dragging, Focused, Disabled |
+
+Dividers are focusable children between the panes, with the Separator role, a percentage value, SetValue and Invoke.
+
+## ProgressView
+
+Concrete subclassable Widget: bar or ring progress. Guide: [ProgressView widget page](../widgets/progress-view.md).
+
+| Member | Contract |
+| --- | --- |
+| Value / Minimum / Maximum / BufferValue | Finite, else ArgumentOutOfRangeException. Value and BufferValue are clamped to the range; a limit set past the other moves it along |
+| Mode / State / Orientation | Undefined values throw ArgumentOutOfRangeException |
+| Segments | 0 to 1000 |
+| BarThickness / RingDiameter / RingThickness | Finite, > 0. PreferredLength, SegmentGap and Spacing ≥ 0. RingStartAngle finite |
+| ValueAnimationDuration / IndeterminateDuration | ≥ 0 / > 0 |
+| Label / Description / ValueTextFormatter / text styles | Non-null |
+| ValueChanged / Completed | UI-thread events; Completed fires when Value reaches Maximum from below |
+
+Not focusable or hit-testable. Accessibility role ProgressBar; Label is the default name; the value is the formatted value or "Busy", with any non-Normal State appended.
+
 ## Popup
 
 Plain class (not a Widget) that floats content above an input tree. Guide: [Popup](../widgets/popup.md).
