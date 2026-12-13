@@ -80,7 +80,7 @@ To load a specific face, use `Font.Match`; see [Fonts](fonts.md).
 | DeviceKind | Desktop, Phone, Tablet or Television |
 | ProcessorCount / SystemMemory | Logical cores, and installed RAM in bytes |
 | NativeLibraryVersion | The SDL version underneath |
-| PreferredLanguages / LocaleChanged | BCP 47 tags, most preferred first ("en-US", "uz") |
+| PreferredLanguages / LocaleChanged | BCP 47 tags, most preferred first ("en-US", "uz"). Empty under a C or POSIX locale (common on servers and CI) |
 | GetPowerStatus() | State (OnBattery, Charging, Charged, NoBattery, Unknown), battery percent and time left |
 | GetFolder(SystemFolder) | Home, Desktop, Documents, Downloads, Music, Pictures, PublicShare, SavedGames, Screenshots, Templates or Videos, or null when the platform has none |
 | AppDirectory | Where the executable and its files are |

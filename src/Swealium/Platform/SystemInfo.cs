@@ -35,13 +35,21 @@ public static class SystemInfo
     /// <summary>The version of the native SDL library Swealium runs on.</summary>
     public static Version NativeLibraryVersion { get { int v = Sdl.SDL_GetVersion(); return new(v / 1000000, v / 1000 % 1000, v % 1000); } }
 
-    /// <summary>The user's preferred languages, most preferred first, as BCP 47 tags ("en-US", "uz", "pt-BR").</summary>
+    /// <summary>
+    /// The user's preferred languages, most preferred first, as BCP 47 tags ("en-US", "uz", "pt-BR"). Empty when the
+    /// OS has no language preference (a C or POSIX locale, as on many servers and CI machines).
+    /// </summary>
     public static unsafe IReadOnlyList<string> PreferredLanguages
     {
         get
         {
             var locales = Sdl.SDL_GetPreferredLocales(out int count);
-            if (locales == null) return [System.Globalization.CultureInfo.CurrentUICulture.Name];
+            if (locales == null)
+            {
+                // No OS list (a C/POSIX locale): fall back to .NET's UI culture, unless it is the invariant culture.
+                string name = System.Globalization.CultureInfo.CurrentUICulture.Name;
+                return name.Length > 0 ? [name] : [];
+            }
             try
             {
                 var list = new List<string>(count);
