@@ -38,6 +38,10 @@ editor.Center();
 
 Center requests primary-display centering, not owner-relative centering. Wayland and other managers can restrict absolute positioning.
 
+## Icon and display
+
+`SetIcon(bitmap)` sets the window's icon, and `Display` reports the monitor showing most of the window. See [Native platform services](platform-services.md) for displays, the screen pointer and work areas.
+
 ## State and behavior
 
 Use Show/Hide or IsVisible to map/unmap a window. Hiding is not closing: a hidden window keeps Run alive. Activate shows the window and requests OS activation; a manager may reject focus stealing. Activating a blocked modal owner is rejected.

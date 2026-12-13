@@ -91,7 +91,8 @@ public partial class DockLayout
         maximized = group;
         currentMode = mode;
         Children.Add(group);
-        if (mode != DockMaximizeMode.Layout) HideSurroundings();
+        // A floating window's layout already fills its window; hiding around it would hide its title bar.
+        if (mode != DockMaximizeMode.Layout && !IsFloating) HideSurroundings();
         if (mode == DockMaximizeMode.FullScreen && HostWindow is { } window)
         {
             fullscreenBefore = window.IsFullscreen;

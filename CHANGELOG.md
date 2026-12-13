@@ -94,6 +94,17 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
     - On Windows the native controls are blocked at the OS message level.
     - On every platform, custom title bars and close requests are blocked.
   - Moving, minimizing, maximizing or full-screening the window, or pressing its title bar, closes light-dismiss popups (`PopupCloseReason.WindowInteraction`), as native menus do.
+- **Native platform services** (`Swealium.Platform`; [guide](docs/platform-services.md)):
+  - `SystemInput`: the mouse position and buttons on screen, even outside every window, plus `MovePointer`, modifiers, Caps/Num Lock and the double-click time.
+  - `Display`: every monitor's bounds, work area, content scale, refresh rate, pixel size and orientation. Use `FromPoint`, `FromWindow`, `SwealiumWindow.Display` and the `DisplaysChanged` event.
+  - `SystemAppearance`: light or dark theme, accent color, high contrast, reduced motion (animations off), the caret blink rate, and a `Changed` event.
+  - `SystemFonts`: installed families, the OS UI font (family, size, weight), a monospace family, and `DefaultTextStyle`.
+  - `SystemInfo`: platform, OS, architecture, device kind, processor count, memory, battery and power state, preferred languages (with `LocaleChanged`), user folders, the app and app-data directories, and `OpenUrl`.
+  - Native file dialogs: `FileDialog.OpenFileAsync`, `OpenFilesAsync`, `SaveFileAsync` and `OpenFolderAsync`, with filters, title, labels and an owner window.
+  - `SystemNotifications.Show`: desktop notifications on Windows, macOS and Linux.
+  - `TrayIcon`: a notification-area or menu-bar icon with a tooltip, click event and native menu (check boxes, submenus, separators).
+  - `SwealiumWindow.SetIcon` and `SwealiumApplication.IsRunning`.
+  - The `--system-demo` sample, smoke-tested in CI.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
 - **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu`, `MenuItem`, `ProgressBar` and `Separator` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
 - `--picker-demo`, `--data-demo`, `--tab-demo`, `--menu-demo`, `--window-demo` and `--splitter-demo` samples, smoke-tested in CI.

@@ -61,6 +61,7 @@ dotnet run --project samples/Swealium.Sample -- --menu-demo       # menu bar wit
 dotnet run --project samples/Swealium.Sample -- --window-demo     # custom title bar, dialogs, tooltips, tear-off docking
 dotnet run --project samples/Swealium.Sample -- --splitter-demo   # resizable, collapsible panes; progress bars and rings
 dotnet run --project samples/Swealium.Sample -- --dock-demo      # docking workspace with floating windows
+dotnet run --project samples/Swealium.Sample -- --system-demo    # displays, theme, fonts, screen pointer, file dialogs, tray, notifications
 dotnet run --project samples/Swealium.Sample -- --render-surface-demo  # render textures, native GL, pixel buffers, shared textures
 dotnet run --project samples/Swealium.Sample -- --mobile-demo     # the Android/iOS demo: drag and drop, safe areas
 dotnet run --project samples/Swealium.Sample -- --text-demo       # shaping and editing
@@ -100,7 +101,7 @@ Swealium 0.9.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iO
 
 The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified; [mobile](docs/mobile.md) covers Android and iOS setup, and [rendering](docs/rendering.md) the GPU and fallback paths.
 
-Version 0.9.0 adds Slider (with a two-thumb range mode), ComboBox, DatePicker and ColorPicker on a new popup layer, TreeView, DataGrid, TabControl, Accordion, Splitter, ProgressView and a docking system, a MenuBar with access keys plus context menus and menu buttons, ToolTip, ContentDialog, custom window chrome with TitleBar and managed window moves for docking, RenderSurface and RenderTexture for low-level rendering with a C API for native code, modal popups that block the window's native controls, and maximizable, full-screen dock panels. Version 0.5.0 added CheckBox, RadioButton and ToggleSwitch, TextBox input types with mobile keyboards and a number spinner, customizable carets and selection, drag and drop, and Android and iOS support (preview). The [changelog](CHANGELOG.md) lists every change.
+Version 0.9.0 adds Slider (with a two-thumb range mode), ComboBox, DatePicker and ColorPicker on a new popup layer, TreeView, DataGrid, TabControl, Accordion, Splitter, ProgressView and a docking system, a MenuBar with access keys plus context menus and menu buttons, ToolTip, ContentDialog, custom window chrome with TitleBar and managed window moves for docking, RenderSurface and RenderTexture for low-level rendering with a C API for native code, modal popups that block the window's native controls, maximizable, full-screen dock panels, and native platform services: the screen pointer, displays, system theme and fonts, file dialogs, notifications and tray icons. Version 0.5.0 added CheckBox, RadioButton and ToggleSwitch, TextBox input types with mobile keyboards and a number spinner, customizable carets and selection, drag and drop, and Android and iOS support (preview). The [changelog](CHANGELOG.md) lists every change.
 
 ## Building from source
 

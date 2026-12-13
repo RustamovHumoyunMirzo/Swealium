@@ -276,5 +276,19 @@ public partial class SwealiumWindow
     protected virtual void OnDisplayChanged(uint displayId) => DisplayChanged?.Invoke(displayId);
     protected virtual void OnDisplayScaleChanged(float scale) => DisplayScaleChanged?.Invoke(scale);
     protected virtual void OnExposed() => Exposed?.Invoke();
+    /// <summary>
+    /// Sets the icon shown in the title bar, taskbar and window switcher (ignored on macOS, Wayland and mobile, where
+    /// the app bundle or desktop file provides it). Square bitmaps of 32–256 pixels look best.
+    /// </summary>
+    public void SetIcon(Graphics.Bitmap icon)
+    {
+        ArgumentNullException.ThrowIfNull(icon);
+        VerifyAccess();
+        ObjectDisposedException.ThrowIf(disposed, this);
+        nint surface = Sdl.CreateSurface(icon, out var pin);
+        try { if (surface != 0) Sdl.Request(Sdl.SDL_SetWindowIcon(window, surface)); }
+        finally { if (surface != 0) Sdl.SDL_DestroySurface(surface); pin.Free(); }
+    }
+    /// <summary>The display showing most of the window. See <see cref="Platform.Display"/>.</summary>
+    public Platform.Display? Display => IsDisposed ? null : Platform.Display.FromWindow(this);
 }
-

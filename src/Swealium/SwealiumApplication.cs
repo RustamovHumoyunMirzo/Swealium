@@ -83,6 +83,8 @@ public static unsafe class SwealiumApplication
         foreach (var window in current.Windows.Values.ToArray())
             if (!window.IsDisposed) window.RequestClose();
     }
+    /// <summary>True while <see cref="Run"/> is active (on any thread).</summary>
+    public static bool IsRunning => current is { Stopping: false };
     internal static bool IsUiThread => current is not { } session || Environment.CurrentManagedThreadId == session.ThreadId;
     internal static void VerifyAccess()
     {
@@ -220,6 +222,10 @@ public static unsafe class SwealiumApplication
                 while (Sdl.SDL_PollEvent(out var e))
                 {
                     if (e.Type == 0x100) Exit();
+                    // OS-wide changes: preferred languages, light/dark theme, and displays added, moved or rescaled.
+                    else if (e.Type == 0x107) Platform.SystemInfo.RaiseLocaleChanged();
+                    else if (e.Type == 0x108) Platform.SystemAppearance.RaiseChanged();
+                    else if (e.Type is >= 0x151 and <= 0x15f) Platform.Display.RaiseChanged();
                     else if (e.Type is >= 0x101 and <= 0x106) RaiseLifecycle(e.Type);
                     else if(e.Type==0x1301&&e.WindowId==0)
                     {foreach(var member in session.Windows.Values.ToArray())member.Input.CancelPointer(new(Input.PointerDeviceKind.Pen,(uint)e.Data1));}
@@ -246,6 +252,8 @@ public static unsafe class SwealiumApplication
         finally
         {
             session.Stopping = true;
+            try { Platform.TrayIcon.DisposeAll(); Platform.SystemNotifications.Release(0); }
+            catch (Exception error) { failure ??= error; }
             foreach(var animation in session.Animations.ToArray())
             {
                 try{animation.Stop();}

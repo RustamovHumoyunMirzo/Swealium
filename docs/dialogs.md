@@ -11,6 +11,7 @@
 | System warning/error/information | MessageBox.Warning / Error / Information | SDL-provided blocking system prompt |
 | Standard response buttons | MessageBox.Show | Blocking native prompt with typed preset/results |
 | Safe Yes/No confirmation | MessageBox.Confirm | Yes/No; default and Escape both No |
+| Open, save or folder picker | FileDialog.OpenFileAsync / OpenFilesAsync / SaveFileAsync / OpenFolderAsync | Asynchronous OS dialog; see [Native platform services](platform-services.md#native-file-dialogs) |
 
 Custom dialogs have Swealium-rendered content; they are not native toolkit controls. System message boxes are native where SDL supports it. On X11 SDL draws an X11 dialog instead of using GTK or Qt. [SDL documents these platform differences](https://wiki.libsdl.org/SDL3/SDL_ShowMessageBox).
 

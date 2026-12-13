@@ -384,6 +384,7 @@ public partial class SwealiumWindow : IDisposable
         if (renderer != 0) Sdl.SDL_DestroyRenderer(renderer);
         move = null;
         ReleaseHitTest();
+        if (OperatingSystem.IsWindows() && win32Handle > 0) Platform.SystemNotifications.Release(win32Handle);
         if (window != 0) Sdl.SDL_DestroyWindow(window);
         renderer = window = 0;
         disposed = true;

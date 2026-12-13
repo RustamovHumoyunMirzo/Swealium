@@ -292,6 +292,11 @@ if(args.Contains("--dock-demo"))
     DockDemo.Run(smokeTest);
     return;
 }
+if(args.Contains("--system-demo"))
+{
+    SystemDemo.Run(smokeTest);
+    return;
+}
 if(args.Contains("--splitter-demo"))
 {
     SplitterDemo.Run(smokeTest);
