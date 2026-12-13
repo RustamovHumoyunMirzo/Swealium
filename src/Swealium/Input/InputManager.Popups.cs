@@ -41,9 +41,27 @@ public sealed partial class InputManager
     }
     private Widget? HitTestPopups(Point point)
     {
-        for (int i = popups.Count - 1; i >= 0; i--)
+        // Popups below the top modal one are blocked like the window content.
+        int floor = TopModal is { } modal ? popups.IndexOf(modal) : 0;
+        for (int i = popups.Count - 1; i >= floor; i--)
             if (popups[i].Content is { } content && HitTest(content, point) is { } hit) return hit;
         return null;
+    }
+    /// <summary>The topmost popup with a modal <see cref="Popup.Modality"/> (not in-window dialogs), or null.</summary>
+    internal Popup? TopModalPopup
+    {
+        get { for (int i = popups.Count - 1; i >= 0; i--) if (popups[i].Modality != PopupModality.NonModal) return popups[i]; return null; }
+    }
+    internal bool HasApplicationModalPopup => popups.Any(p => p.Modality == PopupModality.ApplicationModal);
+    internal bool HasLightDismissPopup => popups.Any(p => p.IsLightDismissEnabled);
+    /// <summary>
+    /// An operating-system interaction with the window (title bar, window buttons, moving, minimizing, a close request):
+    /// closes the light-dismiss popups. Returns true when a modal popup is still open, so the interaction stays blocked.
+    /// </summary>
+    internal bool DismissForWindowInteraction()
+    {
+        ClosePopups(popup => popup.IsLightDismissEnabled, PopupCloseReason.WindowInteraction);
+        return TopModalPopup is not null;
     }
     /// <summary>Close anchors that left the tree. Returns nothing; runs during validation.</summary>
     private void ValidatePopups()

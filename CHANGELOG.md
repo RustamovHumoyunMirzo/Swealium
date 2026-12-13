@@ -2,7 +2,9 @@
 
 All notable changes to Swealium are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). While the version is below 1.0, minor releases may include breaking API changes; they are listed under **Changed** or **Removed**.
 
-## [0.8.0] - Unreleased
+## [0.9.0] - 2026-12-13
+
+0.8.0 was not published; its changes are part of this release.
 
 ### Added
 
@@ -75,7 +77,8 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Drag a tab out of its strip to dock it: edge guides, a five-way compass on the group under the pointer, zones, tab-strip insertion, a live preview and a drag ghost. Escape cancels.
   - Floating windows: tear a tab out of the window, double-click it, or use its tab menu. Dragging a floating window's title bar shows the guides in the window underneath and docks it there.
   - Close and re-show panels where they were (beside the old neighbor, with the old size, even when their group went away), Ctrl+F4 and middle-click to close, track the active panel, and save and restore the whole arrangement (sizes, tabs, floating windows, closed panels) as JSON.
-  - Tab context menu (Float, Split, Close Others, Close All), every color and size customizable, and overridable factories and drawing.
+  - Tab context menu (Float, Split, Maximize, Full Screen, Close Others, Close All), every color and size customizable, and overridable factories and drawing.
+  - **Maximize and full screen**: any group can fill the layout, the window (hiding the menus and bars around the layout) or the whole screen, then go back to its exact place and size. You can trigger it with Ctrl+Shift+F12 (`MaximizeGesture`), Shift+Alt+Enter (`FullScreenGesture`), Escape to restore, a maximize button at the end of each tab strip, the tab menu, a double-click (`DockGroup.TabDoubleClickAction`) or code (`Maximize`, `ToggleMaximize`, `RestoreMaximized`). Use `DockMaximizeMode` to choose the mode and `MaximizedChanged` to follow it. `CanMaximize` turns it off for a layout or a panel. Saved layouts remember the maximized panel.
 - **ProgressView**: progress as a `Bar` or a `Ring`.
   - Determinate values animate smoothly. Indeterminate mode loops a sweeping bar or a turning arc.
   - Buffer value, stepped segments, label, description and value text, and paused, error and success states.
@@ -87,6 +90,10 @@ All notable changes to Swealium are recorded here. The format follows [Keep a Ch
   - Placement flips to the side with more room, and the popup stays inside the window.
   - Light dismiss on an outside press, Escape or focus loss. A press on the anchor only closes it.
   - Open popups appear in the accessibility tree. `InputManager.OpenPopups` and `CloseAllPopups()` manage them.
+  - **Modality** (`Popup.Modality`, `MenuFlyout.Modality`), named after Qt's window modality. `PopupModality.WindowModal` blocks the rest of the window: its content, and its native title bar, window buttons, resize borders, system menu and close requests. `ApplicationModal` blocks every window of the app. Blocked interactions are swallowed and close a light-dismiss popup.
+    - On Windows the native controls are blocked at the OS message level.
+    - On every platform, custom title bars and close requests are blocked.
+  - Moving, minimizing, maximizing or full-screening the window, or pressing its title bar, closes light-dismiss popups (`PopupCloseReason.WindowInteraction`), as native menus do.
 - **Colors**: `HsvColor`, `Color.FromHsv`, `Color.ToHsv`, `Color.ToHex` and `Color.TryParseHex`/`ParseHex` (#RGB, #RGBA, #RRGGBB, #RRGGBBAA).
 - **Accessibility**: `Slider`, `ComboBox`, `List`, `ListItem`, `Tree`, `Table`, `TabList`, `MenuBar`, `Menu`, `MenuItem`, `ProgressBar` and `Separator` roles, and `Expandable`, `Expanded` and `Selected` states. Sliders, combo boxes and date pickers expose their values and accept `SetValue`.
 - `--picker-demo`, `--data-demo`, `--tab-demo`, `--menu-demo`, `--window-demo` and `--splitter-demo` samples, smoke-tested in CI.
@@ -169,6 +176,6 @@ First public release on NuGet.
 
 - Native font-data ownership and cross-platform loading of font collection faces.
 
-[0.8.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.5.0...HEAD
+[0.9.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.5.0...v0.9.0
 [0.5.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/RustamovHumoyunMirzo/Swealium/releases/tag/v0.1.0

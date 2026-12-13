@@ -18,6 +18,31 @@ public enum PopupCloseReason
     FocusLost,
     /// <summary>The anchor was removed from the window, hidden or disabled, or the window content changed.</summary>
     AnchorDetached,
+    /// <summary>
+    /// The user interacted with the window at the operating-system level: its title bar, window buttons, system menu,
+    /// resize borders or close request, or the window was moved, minimized, maximized, restored or made full screen.
+    /// </summary>
+    WindowInteraction,
+}
+
+/// <summary>
+/// How much of the application an open <see cref="Popup"/> blocks, after Qt's window modality. A modal popup traps
+/// pointer input, focus and Tab inside itself and blocks the window's native controls: the title bar, window buttons,
+/// resize borders, the system menu and close requests. When it is light dismiss, such a blocked interaction closes it
+/// (<see cref="PopupCloseReason.WindowInteraction"/>, or <see cref="PopupCloseReason.PointerOutside"/> for a press on the
+/// content below), and the interaction itself is swallowed.
+/// </summary>
+public enum PopupModality
+{
+    /// <summary>
+    /// Nothing is blocked. A press outside closes a light-dismiss popup and still reaches the widget under it; moving,
+    /// minimizing or maximizing the window and pressing its title bar close light-dismiss popups. Default.
+    /// </summary>
+    NonModal,
+    /// <summary>Blocks the rest of the popup's window, including its native title bar, window buttons, borders and close requests.</summary>
+    WindowModal,
+    /// <summary>Like <see cref="WindowModal"/>, and blocks every other window of the application too.</summary>
+    ApplicationModal,
 }
 
 /// <summary>
@@ -68,8 +93,25 @@ public class Popup
     internal bool CenterOnAnchor { get; set; }
     /// <summary>Cover the whole window (modal dialog overlays).</summary>
     internal bool FillsWindow { get; set; }
-    /// <summary>Blocks input to everything below it: Tab, access keys and focus stay inside.</summary>
-    internal bool IsModal { get; set; }
+    /// <summary>An in-window dialog (ContentDialog): blocks the content below without blocking the window's own controls.</summary>
+    internal bool IsDialog { get; set; }
+    /// <summary>
+    /// What the popup blocks while open: nothing (default), its window, or the whole application, including the native
+    /// title bar, window buttons, resize borders, system menu and close requests. See <see cref="PopupModality"/>.
+    /// </summary>
+    public PopupModality Modality
+    {
+        get => modality;
+        set
+        {
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            modality = value;
+            owner?.Window?.RefreshNativeBlocking();
+        }
+    }
+    private PopupModality modality;
+    /// <summary>True when the popup blocks input below it: a modal <see cref="Modality"/> or an in-window dialog.</summary>
+    public bool IsModal => modality != PopupModality.NonModal || IsDialog;
 
     public bool IsOpen => owner is not null;
     /// <summary>The widget the popup is attached to while open.</summary>
@@ -102,6 +144,7 @@ public class Popup
         owner = input;
         content.RootOwner = input;
         input.AddPopup(this);
+        input.Window?.RefreshNativeBlocking();
         Layout();
         OnOpened();
         Opened?.Invoke();
@@ -113,6 +156,7 @@ public class Popup
         if (owner is not { } input) return;
         input.RemovePopup(this);
         owner = null;
+        input.Window?.RefreshNativeBlocking();
         anchor = null;
         if (content is not null) content.RootOwner = null;
         OnClosed(reason);

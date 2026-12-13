@@ -408,7 +408,16 @@ public partial class SwealiumWindow : IDisposable
         VerifyAccess();
         if (e.RoutedWindowId != Id) return;
         if (IsInputBlocked && (e.Type == 0x210 || e.Type is >= 0x300 and < 0x800 ||e.Type is >=0x1300 and <=0x1307 || e.Type is >= 0x1000 and <= 0x1004)) { if (e.Type is >= 0x1000 and <= 0x1004) ResetExternalDrop(); return; }
-        if (e.Type == 0x210) { RequestClose(); return; }
+        // An application-modal popup in another window blocks this one: a press closes it, and nothing gets through.
+        if (SwealiumApplication.ApplicationModalHolder(this) is not null && (e.Type == 0x210 || e.Type is >= 0x300 and < 0x800 || e.Type is >= 0x1300 and <= 0x1307 || e.Type is >= 0x1000 and <= 0x1004))
+        {
+            if (e.Type is 0x210 or 0x401 or 0x700 or 0x1302 or 0x300) HandleWindowInteraction();
+            if (e.Type is >= 0x1000 and <= 0x1004) ResetExternalDrop();
+            return;
+        }
+        if (e.Type == 0x210) { HandleNativeCloseRequest(); return; }
+        // Moving, minimizing, maximizing, restoring, going full screen or pressing a custom title bar closes light-dismiss popups.
+        if (e.Type is 0x205 or 0x209 or 0x20a or 0x20b or 0x211 or 0x217 or 0x218 && Input.OpenPopups.Count > 0) HandleWindowInteraction();
         if (e.Type is 0x2000 or 0x2001) ReleaseSurface();
         HandleWindowEvent(e);
         if (disposed || IsCloseRequested) return;

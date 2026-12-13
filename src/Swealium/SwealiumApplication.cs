@@ -98,7 +98,25 @@ public static unsafe class SwealiumApplication
             throw new InvalidOperationException("The owner must belong to this application.");
         session.Windows.Add(window.Id, window);
     }
-    internal static void Unregister(SwealiumWindow window) => current?.Windows.Remove(window.Id);
+    internal static void Unregister(SwealiumWindow window) { current?.Windows.Remove(window.Id); RefreshNativeBlocking(); }
+    /// <summary>The window, other than <paramref name="except"/>, showing an application-modal popup, or null.</summary>
+    internal static SwealiumWindow? ApplicationModalHolder(SwealiumWindow except)
+    {
+        if (current is not { } session) return null;
+        foreach (var window in session.Windows.Values)
+            if (!ReferenceEquals(window, except) && !window.IsDisposed && window.Input.HasApplicationModalPopup) return window;
+        return null;
+    }
+    /// <summary>Recomputes which windows the native message filter blocks or watches. Cheap; runs when popups open or close.</summary>
+    internal static void RefreshNativeBlocking()
+    {
+        if (!OperatingSystem.IsWindows() || current is not { } session) return;
+        var windows = session.Windows.Values.Where(w => !w.IsDisposed).ToArray();
+        bool applicationModal = windows.Any(w => w.Input.HasApplicationModalPopup);
+        var blocked = windows.Where(w => applicationModal || w.Input.TopModalPopup is not null).Select(w => w.Win32Handle).Where(h => h != 0).ToArray();
+        var watched = windows.Where(w => w.Input.HasLightDismissPopup).Select(w => w.Win32Handle).Where(h => h != 0).ToArray();
+        WindowsMessageFilter.Update(blocked, watched);
+    }
 
     /// <summary>
     /// Initialize SDL, create the first window, and run the event loop until every window closes.
@@ -190,6 +208,7 @@ public static unsafe class SwealiumApplication
             initialized = true;
             background = false;
             watching = Sdl.SDL_AddEventWatch(&LifecycleWatch, 0);
+            WindowsMessageFilter.Install();
             SynchronizationContext.SetSynchronizationContext(session);
             var first = new SwealiumWindow(options);
             configure?.Invoke(first);
@@ -207,6 +226,10 @@ public static unsafe class SwealiumApplication
                     else if (session.Windows.TryGetValue(e.RoutedWindowId, out var target) && !target.IsDisposed && !target.IsCloseRequested)
                         target.HandleSdlEvent(e);
                 }
+                // Native title-bar presses reported by the Windows message filter close popups.
+                while (WindowsMessageFilter.TryTakePress(out nint hwnd))
+                    foreach (var window in session.Windows.Values.ToArray())
+                        if (!window.IsDisposed && window.Win32Handle == hwnd) window.HandleWindowInteraction();
                 session.CloseRequested();
                 long animationTime=Stopwatch.GetTimestamp();
                 if(session.Windows.Count>0)
@@ -237,6 +260,7 @@ public static unsafe class SwealiumApplication
             SynchronizationContext.SetSynchronizationContext(previousContext);
             current = null;
             if (watching) { Sdl.SDL_RemoveEventWatch(&LifecycleWatch, 0); watching = false; }
+            WindowsMessageFilter.Uninstall();
             background = false;
             try { if (initialized) {try{SdlCursorManager.Shutdown();}finally{Sdl.SDL_Quit();}} }
             finally { Volatile.Write(ref running, 0); }

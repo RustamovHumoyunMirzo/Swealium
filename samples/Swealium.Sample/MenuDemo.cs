@@ -81,7 +81,9 @@ internal static class MenuDemo
         var left = new Container { Gap = 10, Weight = 1 };
         row.Children.Add(left);
         var editor = new TextBox { Text = "Right-click here, or press Shift+F10 or the Menu key.", WidthSizing = SizingMode.Fill, Height = 120 };
-        var context = new MenuFlyout();
+        // Window modal, like a native context menu: while it is open the title bar, window buttons and close requests
+        // are blocked, and pressing them (or anywhere outside) only closes the menu.
+        var context = new MenuFlyout { Modality = PopupModality.WindowModal };
         context.Items.Add(new MenuHeader("Clipboard"));
         context.Items.Add(new MenuItem("Cu&t", null) { IconText = "✂", Shortcut = new(Key.X, KeyModifiers.Control) });
         context.Items.Add(new MenuItem("&Copy", null) { IconText = "⧉", Shortcut = new(Key.C, KeyModifiers.Control) });

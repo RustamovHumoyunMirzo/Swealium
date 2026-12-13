@@ -70,7 +70,13 @@ public sealed partial class InputManager
     {
         if (root is null || CanProcessInput?.Invoke() == false) return null;
         LayoutEngine.EnsureLayout(root);
-        if (popups.Count > 0) { LayoutPopups(); if (HitTestPopups(point) is { } top) return top; }
+        if (popups.Count > 0)
+        {
+            LayoutPopups();
+            if (HitTestPopups(point) is { } top) return top;
+            // Under a modal popup the window content is not hit at all.
+            if (TopModal is not null) return null;
+        }
         return HitTest(root, point);
     }
     private static Widget? HitTest(Widget widget, Point parentPosition)
@@ -158,6 +164,14 @@ public sealed partial class InputManager
         e.Buttons=state.Buttons;
         Widget? hit = HitTest(e.WindowPosition);
         if (e.Kind == PointerEventKind.Down) altTapPending = false;
+        if (e.Kind == PointerEventKind.Down && hit is null && state.Captured is null && TopModalPopup is not null)
+        {
+            // A press outside a modal popup closes it when it is light dismiss, and goes nowhere else.
+            DismissForPress(null);
+            UpdateHover(state, HitTest(e.WindowPosition));
+            e.Handled = true;
+            return;
+        }
         if (e.Kind == PointerEventKind.Down && popups.Count > 0 && DismissForPress(hit))
         {
             // The press closed the anchor's own popup; do not let it reopen it.

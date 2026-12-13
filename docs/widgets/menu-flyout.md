@@ -40,6 +40,7 @@ Up/Down/Home/End move the highlight (skipping separators, headers and disabled i
 | Member | Contract |
 | --- | --- |
 | Items / Style / AccessKeyCues / Placement | Items, `MenuStyle`, `Always` by default, `PopupPlacement.Bottom` (flips when there is no room) |
+| Modality | `PopupModality.NonModal`. `WindowModal` blocks the window's title bar, buttons and close requests while the menu is open, as a native menu does; see [Popup modality](popup.md#modality) |
 | ShowAt(anchor) / ShowAt(anchor, point) / Close() | Open beside a widget or at a point in its coordinates; false when the menu has no visible items or the anchor is not in a window |
 | IsOpen / Bounds / OpenSubmenu / HighlightedItem | Read-only state |
 | GetSubmenu(item) | The submenu flyout for an item, to listen to it |

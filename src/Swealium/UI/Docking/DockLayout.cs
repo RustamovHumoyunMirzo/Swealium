@@ -70,6 +70,7 @@ public partial class DockLayout : Container
         {
             if (value is not null and not DockGroup and not DockSplit) throw new ArgumentException("The root must be a DockGroup or a DockSplit.", nameof(value));
             if (ReferenceEquals(root, value)) return;
+            EnsureRestored();
             SetRoot(value);
             RaiseLayoutChanged();
         }
@@ -105,7 +106,8 @@ public partial class DockLayout : Container
     private static IEnumerable<Widget> Walk(Widget? node)
     {
         if (node is null) yield break;
-        yield return node;
+        // A maximized group counts as being where its placeholder is.
+        yield return node is DockMaximizedPlaceholder stand ? stand.Group : node;
         if (node is DockSplit split)
             foreach (var pane in split.Panes)
                 if (pane.Content is { } child) foreach (var n in Walk(child)) yield return n;
@@ -243,6 +245,8 @@ public partial class DockLayout : Container
     {
         ArgumentNullException.ThrowIfNull(panel);
         var main = MainLayout;
+        // Showing a panel hidden behind a maximized group restores that group.
+        if (panel.group?.DockLayout is { maximized: { } shown } holder && shown != panel.group) holder.EnsureRestored();
         if (panel.group is null)
         {
             main.closed.Remove(panel);
@@ -314,6 +318,7 @@ public partial class DockLayout : Container
     private static bool IsWithin(Widget widget, Widget ancestor) { for (Widget? n = widget; n is not null; n = n.Parent) if (ReferenceEquals(n, ancestor)) return true; return false; }
     internal void RemoveEmptyGroup(DockGroup group)
     {
+        if (maximized == group) EnsureRestored();
         RemoveNode(group);
         if (IsFloating && root is null) CloseFloatingWindow();
         RaiseLayoutChanged();
@@ -329,11 +334,13 @@ public partial class DockLayout : Container
     }
     private void ReplaceNode(Widget old, Widget replacement)
     {
+        if (old is DockGroup && ReferenceEquals(old, maximized)) EnsureRestored();
         if (ReferenceEquals(old, root)) { SetRoot(replacement); return; }
         if (FindPane(old) is { } found) found.Pane.Content = replacement;
     }
     private void RemoveNode(Widget node)
     {
+        EnsureRestored();
         if (ReferenceEquals(node, root)) { SetRoot(null); return; }
         if (FindPane(node) is not var (split, pane)) return;
         pane.Content = null;
@@ -351,6 +358,7 @@ public partial class DockLayout : Container
     /// <summary>Puts a node beside <paramref name="anchor"/> (null: at the layout's edge).</summary>
     internal void InsertNode(Widget node, DockPosition side, Widget? anchor, float? size, bool fixedSize)
     {
+        EnsureRestored();
         if (side == DockPosition.Center) side = DockPosition.Right;
         var orientation = side is DockPosition.Left or DockPosition.Right ? Orientation.Horizontal : Orientation.Vertical;
         bool before = side is DockPosition.Left or DockPosition.Top;

@@ -367,13 +367,28 @@ public class TabControl : Container
     }
     private const float ScrollButton = 28;
     private float AddLength => addVisible ? tabHeight : 0;
-    private bool Overflow { get { Rect s = Strip; return TotalExtent > (Horizontal ? s.Width : s.Height) - AddLength + .01f; } }
+    /// <summary>
+    /// Space reserved at the end of the tab strip, after the scroll and add buttons, for a subclass's own buttons (a
+    /// docking group's maximize button). Draw and handle them in <see cref="TrailingStripBounds"/>. Default 0.
+    /// </summary>
+    protected virtual float TrailingStripLength => 0;
+    private float Trailing => Math.Max(0, TrailingStripLength);
+    /// <summary>The reserved area at the end of the tab strip (local coordinates); empty when none is reserved.</summary>
+    protected Rect TrailingStripBounds
+    {
+        get
+        {
+            Rect s = Strip; float t = Trailing;
+            return Horizontal ? new(s.X + s.Width - t, s.Y, t, s.Height) : new(s.X, s.Y + s.Height - t, s.Width, t);
+        }
+    }
+    private bool Overflow { get { Rect s = Strip; return TotalExtent > (Horizontal ? s.Width : s.Height) - AddLength - Trailing + .01f; } }
     private Rect TabArea
     {
         get
         {
             Rect s = Strip;
-            float before = Overflow ? ScrollButton : 0, after = (Overflow ? ScrollButton : 0) + AddLength;
+            float before = Overflow ? ScrollButton : 0, after = (Overflow ? ScrollButton : 0) + AddLength + Trailing;
             return Horizontal ? new(s.X + before, s.Y, Math.Max(0, s.Width - before - after), s.Height) : new(s.X, s.Y + before, s.Width, Math.Max(0, s.Height - before - after));
         }
     }
@@ -393,7 +408,7 @@ public class TabControl : Container
         get
         {
             Rect s = Strip, a = TabArea;
-            float start = Overflow ? (Horizontal ? s.X + s.Width - AddLength : s.Y + s.Height - AddLength) : Main(a) + Math.Min(TotalExtent, Horizontal ? a.Width : a.Height);
+            float start = Overflow ? (Horizontal ? s.X + s.Width - Trailing - AddLength : s.Y + s.Height - Trailing - AddLength) : Main(a) + Math.Min(TotalExtent, Horizontal ? a.Width : a.Height);
             return Horizontal ? new(start, s.Y, AddLength, s.Height) : new(s.X, start, s.Width, AddLength);
         }
     }
@@ -453,7 +468,7 @@ public class TabControl : Container
             hosted.Measure(new(Math.Max(0, inner.Width - contentPadding.Horizontal), Math.Max(0, inner.Height - contentPadding.Vertical)));
             content = new(hosted.DesiredSize.Width + contentPadding.Horizontal, hosted.DesiredSize.Height + contentPadding.Vertical);
         }
-        float tabs = TotalExtent + AddLength;
+        float tabs = TotalExtent + AddLength + Trailing;
         return Horizontal ? new(Math.Max(Math.Min(tabs, 600), content.Width), strip + content.Height) : new(strip + content.Width, Math.Max(Math.Min(tabs, 600), content.Height));
     }
     protected override void ArrangeContent(Rect contentBounds)

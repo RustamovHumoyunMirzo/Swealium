@@ -59,6 +59,12 @@ public class DockPanel : Container
     public bool CanMove { get; set; } = true;
     /// <summary>Lets the panel float in its own window (dragged out, double-clicked or from the tab menu). Default true.</summary>
     public bool CanFloat { get; set; } = true;
+    /// <summary>Lets the panel's group be maximized while the panel is selected. Default true.</summary>
+    public bool CanMaximize { get; set; } = true;
+    /// <summary>True while the panel is the selected panel of a maximized group.</summary>
+    public bool IsMaximized => group is { IsMaximized: true } g && g.SelectedPanel == this;
+    /// <summary>Maximizes the panel's group with this panel selected. See <see cref="UI.DockLayout.Maximize(DockPanel, DockMaximizeMode?)"/>.</summary>
+    public bool Maximize(DockMaximizeMode? mode = null) => DockLayout?.Maximize(this, mode) ?? false;
     /// <summary>
     /// Keeps the panel (and its state) in <see cref="DockLayout.ClosedPanels"/> when closed, so
     /// <see cref="DockLayout.Show"/> can bring it back. False forgets it. Default true.

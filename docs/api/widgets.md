@@ -540,6 +540,7 @@ Concrete subclassable Container: the root of a docking workspace. Guide: [DockLa
 | Float(panel, screenBounds) | False when floating is off (always on Android and iOS), the panel cannot float, or the layout is not in a window |
 | RestoreLayout(json, resolvePanel) | Malformed JSON, a non-object or a malformed node throws JsonException, and the previous layout is kept. Unknown Ids are skipped; unused open panels are closed |
 | DropMode | Undefined values throw ArgumentOutOfRangeException. ZoneFraction is in (0, 0.5]. Guide sizes and MinimumDockSize > 0, spacing and margin ≥ 0 |
+| Maximize(panel, mode) / ToggleMaximize / RestoreMaximized | Null panel throws ArgumentNullException, an undefined mode ArgumentOutOfRangeException; false when the panel is not docked in this layout's family or maximizing is off. MaximizeMode rejects undefined values |
 | Events | UI-thread, raised on the main layout. DragStarting can cancel |
 | CreateGroup / CreateSplit / CreateFloatingLayout / CreateFloatingWindow / DrawGuide / DrawDropPreview / DrawInsertCaret / DrawDragGhost | Protected virtual |
 
@@ -566,6 +567,8 @@ Concrete subclassable TabControl: the tabs of dock panels. Guide: [DockGroup wid
 | Panels | DockPanelCollection: null throws ArgumentNullException; a panel in another group throws InvalidOperationException |
 | DragThreshold | Finite, ≥ 0. EmptyText non-null |
 | TabMenuOpening / BuildTabMenu | Cancelable event; protected virtual menu builder |
+| TabDoubleClickAction | Undefined values throw ArgumentOutOfRangeException |
+| TrailingStripLength / TrailingStripBounds | Protected (on TabControl): space a subclass reserves at the end of the strip, used by the maximize button |
 
 ## DockSplit
 
@@ -599,7 +602,8 @@ Plain class (not a Widget) that floats content above an input tree. Guide: [Popu
 | Placement | PopupPlacement Bottom, Top, Right, Left; undefined values throw |
 | Spacing / WindowMargin | Finite, ≥ 0. Offset must be finite |
 | MatchAnchorSize / IsLightDismissEnabled | false / true |
-| Opened / Closed(PopupCloseReason) | PopupCloseReason Programmatic, PointerOutside, Escape, FocusLost, AnchorDetached |
+| Modality / IsModal | PopupModality NonModal, WindowModal, ApplicationModal; undefined values throw ArgumentOutOfRangeException |
+| Opened / Closed(PopupCloseReason) | PopupCloseReason Programmatic, PointerOutside, Escape, FocusLost, AnchorDetached, WindowInteraction |
 
 `InputManager.OpenPopups` (bottom to top) and `InputManager.CloseAllPopups()`. While open, the content counts as attached to the input tree, so it can take focus and pointer capture. Popups lay out before hit testing and rendering, and are drawn after the window content.
 

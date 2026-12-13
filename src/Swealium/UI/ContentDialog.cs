@@ -74,7 +74,7 @@ public class ContentDialog : Container
         StyleButtons();
         Accessibility.Role = AccessibilityRole.Group;
         overlay = new DialogOverlay(this);
-        popup = new Popup { Content = overlay, IsLightDismissEnabled = false, FillsWindow = true, IsModal = true };
+        popup = new Popup { Content = overlay, IsLightDismissEnabled = false, FillsWindow = true, IsDialog = true };
         popup.Closed += _ => { if (completion is not null) Finish(); };
     }
 

@@ -41,6 +41,32 @@ Dragging a tab more than `DockGroup.DragThreshold` out of its strip starts a doc
 
 Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every layout, double-clicking its tab or choosing Float in its tab menu floats the panel in a borderless child window with a [TitleBar](title-bar.md). Dragging that title bar uses managed window moves, so the guides appear in the window under the pointer and dropping docks every panel of the floating window there. Double-clicking a floating tab docks it back where it was. Closing the window closes its panels (any panel's `Closing` can veto that) and docks back the ones with `CanClose = false`. `CanFloat` is always false on Android and iOS.
 
+## Maximizing and full screen
+
+Any group can be maximized to fill the layout, the window, or the whole screen, and later restored to its exact place and size in the tree. While a group is maximized, it still belongs to the layout: `Groups`, `Panels`, `SaveLayout` and the tab menu all see it.
+
+| Way | What it does |
+| --- | --- |
+| `MaximizeGesture` | Ctrl+Shift+F12 by default (as in JetBrains IDEs). Toggles the focused group in `MaximizeMode` |
+| `FullScreenGesture` | Shift+Alt+Enter by default (as in Visual Studio). Toggles the focused group full screen |
+| Escape | Restores a maximized group when nothing inside it used the key (`RestoreOnEscape`, default true) |
+| Strip button | The maximize / restore button at the end of each group's tab strip (`DockGroup.ShowMaximizeButton`) |
+| Tab menu | Maximize / Restore and Full Screen / Exit Full Screen, with their shortcuts |
+| Double-click | `DockGroup.TabDoubleClickAction = DockTabDoubleClickAction.Maximize` |
+| Code | `Maximize(panel, mode)`, `ToggleMaximize(panel, mode)`, `RestoreMaximized()`, `DockPanel.Maximize()`, `DockGroup.Maximize()` |
+
+The gestures are handled by the group that holds focus, so they work while typing in a panel. Set either gesture to null to turn it off.
+
+| DockMaximizeMode | Fills |
+| --- | --- |
+| `Layout` | The dock layout. The menu bar, toolbars and status bar around it stay |
+| `Window` (default) | The window. Every visible sibling of the layout and of its ancestors is hidden, then shown again on restore |
+| `FullScreen` | Like Window, and the window goes full screen. Restoring leaves full screen unless the window was already full screen |
+
+`MaximizedGroup`, `MaximizedPanel`, `IsMaximized` and `CurrentMaximizeMode` report the state, and `MaximizedChanged` is raised on each change. `CanMaximize` (layout) and `DockPanel.CanMaximize` opt out.
+
+Tree edits put a maximized group back first: docking beside a group, removing a group (closing its last panel), `Show` for a panel hidden behind the maximized group, and restoring a layout. Tabs can still be reordered inside a maximized group, but cannot be dragged out to dock. `SaveLayout` records the maximized panel. `RestoreLayout` maximizes it again, bringing a full-screen maximize back as Window.
+
 ## Members
 
 | Public member | Default / contract |
@@ -54,6 +80,9 @@ Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every 
 | PreviewColor / PreviewBorderColor | Translucent blue fill and border |
 | ShowDragGhost / GhostBackground / GhostTextStyle | true / dark pill / 12 px white |
 | EmptyText / FloatingWindowBackground | "Drag panels here" / RGB(246,247,250) |
+| CanMaximize / MaximizeMode / RestoreOnEscape | true / Window / true |
+| MaximizeGesture / FullScreenGesture | Ctrl+Shift+F12 / Shift+Alt+Enter; null turns one off |
+| MaximizedGroup / MaximizedPanel / IsMaximized / CurrentMaximizeMode | Maximize state of this layout |
 
 | Method | What it does |
 | --- | --- |
@@ -61,10 +90,11 @@ Dragging a tab out of the window (`TearOffOnLeave`), releasing it outside every 
 | `Close(panel)` / `Show(panel)` | Closes (cancellable) and keeps it in `ClosedPanels`, moving focus to the next tab; Show puts it back where it was (in its old group, or beside its old neighbor with its old size), or at its default position |
 | `Float(panel, screenBounds)` / `DockBack(panel)` | Floats a panel in its own window; docks a floating panel back |
 | `SaveLayout()` / `RestoreLayout(json, resolvePanel)` | JSON with split sizes, groups (including kept empty ones), selected tabs, floating windows and closed panels. Panels are matched by `Id`; `resolvePanel` creates missing ones. Malformed data throws JsonException and keeps the previous layout |
+| `Maximize(panel, mode)` / `ToggleMaximize(panel, mode)` / `RestoreMaximized()` | Maximizes the panel's group (selecting the panel), toggles it, or restores it. False when not possible |
 | `GetDropTarget(windowPoint, panel)` / `FindPanel(id)` | Drop target lookup and panel lookup |
 | `IsDragging` / `CurrentDropTarget` | Static drag state |
 
-Events: `LayoutChanged`, `PanelDocked`, `PanelFloated`, `PanelClosed`, `ActivePanelChanged`, `DragStarting`, `GroupCreated` (style new groups without subclassing) and `FloatingWindowOpened`.
+Events: `LayoutChanged`, `PanelDocked`, `PanelFloated`, `PanelClosed`, `ActivePanelChanged`, `MaximizedChanged`, `DragStarting`, `GroupCreated` (style new groups without subclassing) and `FloatingWindowOpened`.
 
 ## Customizing
 

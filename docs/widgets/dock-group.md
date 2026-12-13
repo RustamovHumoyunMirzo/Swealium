@@ -9,7 +9,7 @@ var documents = new DockGroup(programPanel, readmePanel) { RemoveWhenEmpty = fal
 documents.TabMenuOpening += e => e.Menu.Items.Add("Copy Path", () => CopyPath(e.Panel));
 ```
 
-Tabs reorder inside the strip and start a docking drag when pulled out of it. Double-clicking a tab floats it (or docks a floating one back). Middle-click or Ctrl+F4 closes a panel, and Ctrl+Tab cycles tabs. Clicking a tab makes its panel the layout's active panel. Right-clicking a tab, or ContextMenu / Shift+F10, opens the tab menu: Dock or Float, Split Right/Down/Left/Up, Close, Close Others and Close All.
+Tabs reorder inside the strip and start a docking drag when pulled out of it. Double-clicking a tab floats it, or docks a floating one back (`TabDoubleClickAction`). The button at the end of the strip maximizes the group, and restores it (see [Maximizing](dock-layout.md#maximizing-and-full-screen)). Middle-click or Ctrl+F4 closes a panel, and Ctrl+Tab cycles tabs. Clicking a tab makes its panel the layout's active panel. Right-clicking a tab, or ContextMenu / Shift+F10, opens the tab menu: Dock or Float, Split Right/Down/Left/Up, Maximize or Restore, Full Screen, Close, Close Others and Close All.
 
 | Public member | Default / contract |
 | --- | --- |
@@ -18,6 +18,8 @@ Tabs reorder inside the strip and start a docking drag when pulled out of it. Do
 | ActiveIndicatorColor / InactiveIndicatorColor | RGB(52,89,160) / RGB(168,176,190): the selected tab's indicator |
 | DragThreshold | 10: distance outside the strip before a drag docks |
 | RemoveWhenEmpty / EmptyText | true / "Drop panels here". Keep a documents area with RemoveWhenEmpty=false |
-| DoubleClickFloats / IsTabMenuEnabled | true / true |
+| TabDoubleClickAction / IsTabMenuEnabled | `DockTabDoubleClickAction.Float` (or `Maximize`, `None`) / true |
+| ShowMaximizeButton / MaximizeButtonColor / MaximizeButtonHoverBackground | true / RGB(90,96,110) / RGB(226,230,237) |
+| IsMaximized / Maximize(mode) / RestoreMaximized() | Maximize state and commands for this group |
 | Activate(panel) / PanelAt(point) / ShowTabMenu(panel, point) / CancelTabDrag() | |
 | TabMenuOpening | Add, remove or cancel menu items. Override `BuildTabMenu` for a different menu |

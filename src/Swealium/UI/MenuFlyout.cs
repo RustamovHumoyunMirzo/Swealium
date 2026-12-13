@@ -47,6 +47,11 @@ public class MenuFlyout
     public AccessKeyCueVisibility AccessKeyCues { get; set; } = AccessKeyCueVisibility.Always;
     /// <summary>Side of the anchor for <see cref="ShowAt(Widget)"/>; flips when there is no room. Default Bottom.</summary>
     public PopupPlacement Placement { get => popup.Placement; set => popup.Placement = value; }
+    /// <summary>
+    /// What the open menu blocks: nothing (default), its window, or the application, including the native title bar,
+    /// window buttons and close requests, as a native menu does. Submenus follow the menu that opened them.
+    /// </summary>
+    public PopupModality Modality { get => popup.Modality; set => popup.Modality = value; }
     public bool IsOpen => popup.IsOpen;
     /// <summary>Window-space bounds of the open menu.</summary>
     public Rect Bounds => popup.Bounds;

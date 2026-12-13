@@ -68,6 +68,7 @@ internal static class DockDemo
         layout.PanelFloated += p => Say($"{p.Title} is floating. Drag its title bar onto the guides to dock it again.");
         layout.PanelDocked += p => Say($"Docked {p.Title}.");
         layout.ActivePanelChanged += p => { if (p is not null) Say($"Active: {p.Title}"); };
+        layout.MaximizedChanged += g => Say(g is null ? "Restored." : $"{g.SelectedPanel?.Title} maximized. Press Esc, {layout.MaximizeGesture} or the strip button to restore.");
 
         // Menu bar: View toggles each panel, Layout saves and restores.
         var bar = new MenuBar { WidthSizing = SizingMode.Fill };
@@ -82,6 +83,13 @@ internal static class DockDemo
             view.Items.Add(item);
             toggles.Add((item, panel));
         }
+        view.Items.AddSeparator();
+        DockPanel? Current() => layout.ActivePanel ?? documents.SelectedPanel;
+        view.Items.Add("Ma&ximize Active Panel", () => { if (Current() is { } p) layout.ToggleMaximize(p); }, layout.MaximizeGesture);
+        view.Items.Add("&Full Screen Active Panel", () => { if (Current() is { } p) layout.ToggleMaximize(p, DockMaximizeMode.FullScreen); }, layout.FullScreenGesture);
+        var doubleClickMaximizes = new ToggleMenuItem("&Double-click Maximizes Tabs");
+        doubleClickMaximizes.CheckedChanged += () => { foreach (var g in layout.Groups) g.TabDoubleClickAction = doubleClickMaximizes.IsChecked ? DockTabDoubleClickAction.Maximize : DockTabDoubleClickAction.Float; };
+        view.Items.Add(doubleClickMaximizes);
         layout.LayoutChanged += () => { syncing = true; foreach (var (item, panel) in toggles) item.IsChecked = panel.IsOpen; syncing = false; };
         string? saved = null;
         string initial = layout.SaveLayout();
@@ -150,6 +158,21 @@ internal static class DockDemo
                 if (frames == 10)
                 {
                     if (parts.Properties.IsFloating || !parts.Output.IsOpen || parts.Program.Group != parts.Readme.Group) throw new InvalidOperationException("Restore did not bring the layout back.");
+                    // Maximize the documents in the window, then restore with Escape.
+                    parts.Program.Activate();
+                    input.ProcessKey(new(Key.F12, true, KeyModifiers.Control | KeyModifiers.Shift));
+                    if (layout.MaximizedGroup is null || layout.MaximizedGroup != parts.Program.Group) throw new InvalidOperationException("The maximize shortcut did not maximize the documents.");
+                }
+                if (frames == 12)
+                {
+                    var bounds = parts.Program.Group!.TransformedBounds;
+                    if (bounds.X != 0 || bounds.Y != 0 || bounds.Width != window.ClientSize.Width) throw new InvalidOperationException($"The maximized group does not fill the window ({bounds}).");
+                    input.ProcessKey(new(Key.Escape, true));
+                    if (layout.IsMaximized) throw new InvalidOperationException("Escape did not restore.");
+                }
+                if (frames == 14)
+                {
+                    if (parts.Explorer.Group!.ActualWidth != 240) throw new InvalidOperationException("Restoring changed the layout.");
                     Console.WriteLine("Dock demo verified.");
                     window.RequestClose();
                 }

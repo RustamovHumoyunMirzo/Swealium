@@ -134,6 +134,12 @@ public partial class DockLayout
             w.WriteStartArray("closed");
             foreach (var panel in main.closed) w.WriteStringValue(panel.Id);
             w.WriteEndArray();
+            if (main.MaximizedPanel is { } maximizedPanel)
+            {
+                // Full screen is not brought back on restore: it comes back maximized in the window.
+                w.WriteString("maximized", maximizedPanel.Id);
+                w.WriteString("maximizeMode", main.currentMode == DockMaximizeMode.Layout ? "layout" : "window");
+            }
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray());
@@ -142,6 +148,7 @@ public partial class DockLayout
     {
         switch (node)
         {
+            case DockMaximizedPlaceholder stand: WriteNode(w, stand.Group); break;
             case DockGroup group:
                 w.WriteStartObject();
                 w.WriteString("type", "group");
@@ -205,6 +212,7 @@ public partial class DockLayout
     private void Restore(JsonElement data, Dictionary<string, DockPanel> known, Func<string, DockPanel?> Resolve)
     {
         var main = this;
+        foreach (var layout in main.Family.ToList()) layout.EnsureRestored();
         // Take everything down.
         foreach (var layout in main.floating.ToList())
         {
@@ -280,6 +288,8 @@ public partial class DockLayout
             foreach (var id in closedIds.EnumerateArray())
                 if (id.GetString() is { } text && Resolve(text) is { } panel && used.Add(panel)) main.closed.Add(panel);
         foreach (var panel in known.Values) if (used.Add(panel) && panel.KeepWhenClosed) main.closed.Add(panel);
+        if (data.TryGetProperty("maximized", out var maximizedId) && maximizedId.GetString() is { } maxId && main.FindPanel(maxId) is { Group: not null } toMaximize && toMaximize.DockLayout == main)
+            main.Maximize(toMaximize, data.TryGetProperty("maximizeMode", out var m) && m.GetString() == "layout" ? DockMaximizeMode.Layout : DockMaximizeMode.Window);
         RaiseLayoutChanged();
     }
 }

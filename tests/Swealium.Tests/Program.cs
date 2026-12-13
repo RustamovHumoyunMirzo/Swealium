@@ -152,6 +152,9 @@ Run("dock fixes: edge space, re-show place, active tab, focus after close, Ctrl+
 Run("text editing: word deletion, masked word deletion, grouped undo",Swealium.Tests.CoreFixTests.TextEditing);
 Run("a vertical wheel over a single-line field scrolls the page",Swealium.Tests.CoreFixTests.WheelOverSingleLineField);
 Run("window manager requests never throw when refused",Swealium.Tests.CoreFixTests.WindowRequests);
+Run("popup modality: blocking, swallowed outside presses, window interactions, focus trap",Swealium.Tests.ModalityTests.Popups);
+Run("modal popups block window close requests and other windows; OS window events dismiss",Swealium.Tests.ModalityTests.NativeBlocking);
+Run("dock maximize: layout, window, gestures, strip button, double-click, restore on edits, save and restore",Swealium.Tests.ModalityTests.DockMaximize);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);
 Run("layout and alignment setters reject undefined enum values",Swealium.Tests.ToggleTests.LayoutEnumValidation);
 Run("in-app drag and drop: capture handoff, targets, effects, cursors, cancellation and touch",Swealium.Tests.DragDropTests.InApp);

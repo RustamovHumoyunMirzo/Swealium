@@ -113,8 +113,19 @@ public class DockGroup : TabControl
     private float dragThreshold = 10;
     /// <summary>Removes the group from its layout when its last panel leaves. False keeps it as an empty drop area (such as a document well). Default true.</summary>
     public bool RemoveWhenEmpty { get; set; } = true;
-    /// <summary>Double-clicking a tab floats the panel, or docks a floating one back. Default true.</summary>
-    public bool DoubleClickFloats { get; set; } = true;
+    /// <summary>What double-clicking a tab does: float (or dock back) the panel, maximize (or restore) the group, or nothing. Default Float.</summary>
+    public DockTabDoubleClickAction TabDoubleClickAction { get; set { if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); field = value; } } = DockTabDoubleClickAction.Float;
+    /// <summary>Shows a maximize / restore button at the end of the tab strip. Default true.</summary>
+    public bool ShowMaximizeButton { get; set { field = value; InvalidateLayout(); } } = true;
+    /// <summary>True while this group is maximized in its layout.</summary>
+    public bool IsMaximized => DockLayout is { } layout && layout.MaximizedGroup == this;
+    /// <summary>Maximizes the group (selected panel) in the layout's <see cref="UI.DockLayout.MaximizeMode"/>, or in <paramref name="mode"/>.</summary>
+    public bool Maximize(DockMaximizeMode? mode = null) => SelectedPanel is { } panel && DockLayout is { } layout && layout.Maximize(panel, mode);
+    /// <summary>Restores the group when it is maximized.</summary>
+    public bool RestoreMaximized() => IsMaximized && DockLayout!.RestoreMaximized();
+    private bool MaximizeAvailable => ShowMaximizeButton && DockLayout is { } layout && layout.MainLayout.CanMaximize && (IsMaximized || SelectedPanel is { CanMaximize: true });
+    protected override float TrailingStripLength => MaximizeAvailable ? TabHeight : 0;
+    private bool maximizeHover, maximizePressed;
     /// <summary>Right-click, Shift+F10 or the Menu key on a tab opens the docking menu. Default true.</summary>
     public bool IsTabMenuEnabled { get; set; } = true;
     /// <summary>Text drawn in an empty group. Default "Drop panels here".</summary>
@@ -179,6 +190,7 @@ public class DockGroup : TabControl
     {
         IndicatorColor = IsActive ? ActiveIndicatorColor : InactiveIndicatorColor;
         base.Draw(context);
+        if (MaximizeAvailable) DrawMaximizeButton(context);
         if (Panels.Count == 0 && EmptyText.Length > 0)
         {
             var style = new TextStyle { FontSize = 13, Foreground = new(140, 148, 160) };
@@ -198,15 +210,31 @@ public class DockGroup : TabControl
             e.Handled = true;
             return;
         }
+        if (ReferenceEquals(e.Source, this) && MaximizeAvailable)
+        {
+            // The maximize / restore button at the end of the strip.
+            bool over = TrailingStripBounds.Contains(e.Position);
+            if (e.Kind is PointerEventKind.Move or PointerEventKind.Enter or PointerEventKind.Leave) maximizeHover = over && e.Kind != PointerEventKind.Leave;
+            if (e.Kind == PointerEventKind.Down && e.Button == PointerButton.Primary && over) { maximizePressed = true; e.Handled = true; return; }
+            if (e.Kind == PointerEventKind.Up && maximizePressed)
+            {
+                maximizePressed = false; e.Handled = true;
+                if (over && SelectedPanel is { } selected) DockLayout?.ToggleMaximize(selected);
+                return;
+            }
+            if (e.Kind == PointerEventKind.Cancel) maximizePressed = false;
+        }
         if (ReferenceEquals(e.Source, this))
         {
             if (e.Kind == PointerEventKind.Down && e.Button == PointerButton.Primary && PanelAt(e.Position) is { } panel)
             {
-                if (e.ClickCount == 2 && DoubleClickFloats && DockLayout is { } layout)
+                if (e.ClickCount == 2 && TabDoubleClickAction != DockTabDoubleClickAction.None && DockLayout is { } layout)
                 {
                     CancelPointerPress();
                     e.Handled = true;
-                    if (panel.IsFloating) layout.MainLayout.DockBack(panel); else if (panel.CanFloat) layout.MainLayout.Float(panel);
+                    if (TabDoubleClickAction == DockTabDoubleClickAction.Maximize) layout.ToggleMaximize(panel);
+                    else if (panel.IsFloating) layout.MainLayout.DockBack(panel);
+                    else if (panel.CanFloat) layout.MainLayout.Float(panel);
                     return;
                 }
                 pressedPanel = panel; pressPointer = e.PointerId; pressPoint = e.Position;
@@ -215,7 +243,7 @@ public class DockGroup : TabControl
             {
                 Rect strip = TabStripBounds;
                 Rect zone = new(strip.X - dragThreshold, strip.Y - dragThreshold, strip.Width + dragThreshold * 2, strip.Height + dragThreshold * 2);
-                if (!zone.Contains(e.Position) && candidate.CanMove && DockLayout is { } layout && layout.BeginTabDrag(candidate, this, ToWindow(e.Position)))
+                if (!zone.Contains(e.Position) && candidate.CanMove && DockLayout is { IsMaximized: false } layout && layout.BeginTabDrag(candidate, this, ToWindow(e.Position)))
                 {
                     CancelPointerPress();
                     dragging = true;
@@ -244,6 +272,8 @@ public class DockGroup : TabControl
     protected override void OnKeyboardInput(KeyEvent e)
     {
         if (e.IsDown && e.Key == Key.Escape && dragging) { CancelTabDrag(); e.Handled = true; return; }
+        // Maximize / full-screen shortcuts, and Escape to restore. Keys bubble here from the panel content.
+        if (e.IsDown && DockLayout is { } owner && owner.HandleMaximizeKey(this, e)) { e.Handled = true; return; }
         // Ctrl+F4 closes the current panel, as in tabbed editors.
         if (e.IsDown && !e.IsRepeat && e.Key == Key.F4 && e.Modifiers == KeyModifiers.Control && SelectedPanel is { CanClose: true } current)
         {
@@ -261,6 +291,29 @@ public class DockGroup : TabControl
         base.OnKeyboardInput(e);
     }
 
+    /// <summary>Glyph color of the maximize / restore button. Default RGB(90,96,110).</summary>
+    public Color MaximizeButtonColor { get; set; } = new(90, 96, 110);
+    /// <summary>Background of the maximize / restore button under the pointer. Default RGB(226,230,237).</summary>
+    public Color MaximizeButtonHoverBackground { get; set; } = new(226, 230, 237);
+    private void DrawMaximizeButton(DrawingContext context)
+    {
+        Rect b = TrailingStripBounds;
+        if (b.Width <= 0 || b.Height <= 0) return;
+        float s = Math.Min(b.Width, b.Height);
+        Rect cell = new(b.X + (b.Width - s) / 2, b.Y + (b.Height - s) / 2, s, s);
+        if (maximizeHover || maximizePressed) context.FillRectangle(Inset(cell, 5), MaximizeButtonHoverBackground, 4);
+        float g = 9, x = MathF.Round(cell.X + (s - g) / 2) + .5f, y = MathF.Round(cell.Y + (s - g) / 2) + .5f;
+        if (IsMaximized)
+        {
+            // Restore: two overlapping squares.
+            context.StrokeRectangle(new(x + 2, y, g - 2, g - 2), MaximizeButtonColor, 1);
+            context.FillRectangle(new(x - .5f, y + 1.5f, g - 1, g - 1), StripBackground);
+            context.StrokeRectangle(new(x, y + 2, g - 2, g - 2), MaximizeButtonColor, 1);
+        }
+        else context.StrokeRectangle(new(x, y, g, g), MaximizeButtonColor, 1);
+    }
+    private static Rect Inset(Rect r, float by) => new(r.X + by, r.Y + by, Math.Max(0, r.Width - 2 * by), Math.Max(0, r.Height - 2 * by));
+
     /// <summary>Opens the docking menu for <paramref name="panel"/> at <paramref name="local"/>. Override <see cref="BuildTabMenu"/> to change it.</summary>
     public bool ShowTabMenu(DockPanel panel, Point local)
     {
@@ -272,7 +325,7 @@ public class DockGroup : TabControl
         if (e.Cancel || menu.Items.Count == 0) return false;
         return menu.ShowAt(this, local);
     }
-    /// <summary>Fills the tab menu: Float or Dock, Split Right/Down, Close, Close Others and Close All.</summary>
+    /// <summary>Fills the tab menu: Float or Dock, Split, Maximize or Restore, Full Screen, Close, Close Others and Close All.</summary>
     protected virtual void BuildTabMenu(MenuFlyout menu, DockPanel panel)
     {
         var layout = DockLayout?.MainLayout;
@@ -287,6 +340,13 @@ public class DockGroup : TabControl
             split.Items.Add(new MenuItem("&Left", () => panel.DockLayout?.Dock(panel, DockPosition.Left, this)));
             split.Items.Add(new MenuItem("&Up", () => panel.DockLayout?.Dock(panel, DockPosition.Top, this)));
             menu.Items.Add(split);
+        }
+        if (DockLayout is { } own && layout.CanMaximize && (IsMaximized || panel.CanMaximize))
+        {
+            if (menu.Items.Count > 0) menu.Items.AddSeparator();
+            bool full = IsMaximized && own.CurrentMaximizeMode == DockMaximizeMode.FullScreen;
+            menu.Items.Add(new MenuItem(IsMaximized && !full ? "&Restore" : "Ma&ximize", () => own.ToggleMaximize(panel, IsMaximized && !full ? null : layout.MaximizeMode)) { Shortcut = layout.MaximizeGesture });
+            menu.Items.Add(new MenuItem(full ? "Exit F&ull Screen" : "F&ull Screen", () => own.ToggleMaximize(panel, DockMaximizeMode.FullScreen)) { Shortcut = layout.FullScreenGesture });
         }
         if (menu.Items.Count > 0) menu.Items.AddSeparator();
         menu.Items.Add(new MenuItem("&Close", () => layout.Close(panel)) { IsEnabled = panel.CanClose });

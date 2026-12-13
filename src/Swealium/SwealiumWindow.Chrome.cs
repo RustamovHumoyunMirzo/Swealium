@@ -107,6 +107,9 @@ public partial class SwealiumWindow
     private WindowHitRegion ComputeHitRegion(Point p)
     {
         if (move is not null) return WindowHitRegion.Client;
+        // While a modal popup blocks the window, its custom title bar and borders are plain client area: a press there
+        // reaches the app (and closes the popup) instead of moving, resizing or closing the window.
+        if (IsNativelyBlocked) return WindowHitRegion.Client;
         var size = ClientSize;
         if (resizeBorder > 0 && options.Borderless && ResizableForChrome)
         {
