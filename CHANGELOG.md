@@ -2,6 +2,22 @@
 
 All notable changes to Swealium are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). While the version is below 1.0, minor releases may include breaking API changes; they are listed under **Changed** or **Removed**.
 
+## [0.10.0] - Unreleased
+
+### Added
+
+- `SwealiumApplication.FrameRateLimit`: an optional cap on rendered frames per second. 0, the default, follows the display.
+
+### Changed
+
+- The application loop renders at the refresh rate of the display showing the windows, instead of sleeping a fixed 16 ms (about 60 frames per second at best). GPU windows wait for vsync; software-rendered windows use a precise timer. With several windows, one swap per frame waits for the display, so they share its full rate. Continuously repainting applications use more CPU and GPU on fast displays: set `FrameRateLimit` to 60 for the previous rate.
+
+### Fixed
+
+- On Windows, menus and other light-dismiss popups closed when the pointer merely moved over a custom title bar, so a menu in the title bar closed on the way to its items. Pressing the title bar still closes them.
+- `TabControl` and `DockGroup`: a tab kept its hover look after the pointer moved from the tab strip into the content.
+- `DrawingContext.DrawText` with bounds of zero or negative size draws nothing instead of throwing `ArgumentOutOfRangeException`, which closed applications when a panel was resized very small.
+
 ## [0.9.0] - 2026-12-13
 
 0.8.0 was not published; its changes are part of this release.
@@ -187,6 +203,7 @@ First public release on NuGet.
 
 - Native font-data ownership and cross-platform loading of font collection faces.
 
+[0.10.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.5.0...v0.9.0
 [0.5.0]: https://github.com/RustamovHumoyunMirzo/Swealium/compare/v0.1.0...v0.5.0
 [0.1.0]: https://github.com/RustamovHumoyunMirzo/Swealium/releases/tag/v0.1.0

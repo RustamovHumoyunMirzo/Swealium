@@ -8,8 +8,8 @@
     <RootNamespace>Swealium.iOSSample</RootNamespace>
     <ApplicationId>dev.swealium.sample</ApplicationId>
     <ApplicationTitle>Swealium</ApplicationTitle>
-    <ApplicationVersion>4</ApplicationVersion>
-    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
+    <ApplicationDisplayVersion>0.10.0</ApplicationDisplayVersion>
     <!-- Platform SDK warnings vary between workload releases; keep the sample buildable across them. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>

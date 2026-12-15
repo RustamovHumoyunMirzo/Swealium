@@ -78,6 +78,9 @@ internal static partial class Sdl
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [LibraryImport("SDL3")]
     internal static partial void SDL_Delay(uint milliseconds);
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [LibraryImport("SDL3")]
+    internal static partial void SDL_DelayPrecise(ulong nanoseconds);
     [StructLayout(LayoutKind.Explicit, Size = 128)]
     internal struct Event
     {

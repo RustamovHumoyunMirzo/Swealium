@@ -58,6 +58,8 @@ public abstract class DrawingContext
         throw new NotSupportedException("This drawing context does not implement shaped paragraphs.");
     public void DrawText(string text, Rect bounds, TextStyle? style = null, TextOptions? options = null, TextMarkup markup = TextMarkup.Plain)
     {
+        // Nothing fits, and nothing shows. Widgets squeezed by a resize get here with what their padding leaves.
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
         options ??= new();
         using var layout = new TextLayout(text, style, options, bounds.Width, markup);
         float y = options.VerticalAlignment switch { TextVerticalAlignment.Center => (bounds.Height-layout.Size.Height)/2, TextVerticalAlignment.Bottom => bounds.Height-layout.Size.Height, _ => 0 };

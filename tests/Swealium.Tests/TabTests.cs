@@ -163,6 +163,21 @@ internal static class TabTests
         Check(Pixel(root, input, 400, 200, (int)t2.X + 8, (int)(t2.Y + t2.Height / 2)) == Sk(tabs.IndicatorColor), "Pill fill behind the selected tab");
         tabs.HeaderStyle = TabHeaderStyle.Card;
         Check(Pixel(root, input, 400, 200, (int)t2.X + 8, (int)(t2.Y + t2.Height - 2)) == SKColors.White, "The selected card joins the content");
+        // The hover fill goes away when the pointer moves from the strip into the content, a child of the control.
+        tabs.HeaderStyle = TabHeaderStyle.Underline;
+        two.Content = new Container { WidthSizing = SizingMode.Fill, HeightSizing = SizingMode.Fill, Background = Color.White };
+        _ = Pixel(root, input, 400, 200, 0, 0);
+        Rect other = tabs.GetTabBounds(one);
+        int hx = (int)other.X + 8, hy = (int)(other.Y + other.Height / 2);
+        input.ProcessPointer(Mouse(PointerEventKind.Move, Center(other)));
+        Check(Pixel(root, input, 400, 200, hx, hy) == Sk(tabs.HoverTabBackground), "The tab under the pointer is filled");
+        input.ProcessPointer(Mouse(PointerEventKind.Move, new(200, 120)));
+        Check(Pixel(root, input, 400, 200, hx, hy) != Sk(tabs.HoverTabBackground), "The hover fill clears over the content");
+        // Text without room draws nothing instead of throwing (a widget squeezed by a resize).
+        using var surface = SKSurface.Create(new SKImageInfo(8, 8));
+        var context = new SkiaDrawingContext(surface.Canvas);
+        context.DrawText("text", new Rect(0, 0, -12, 20));
+        context.DrawText("text", new Rect(0, 0, 20, 0));
     }
 
     internal static void SharedScrollBars()

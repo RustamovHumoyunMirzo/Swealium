@@ -94,7 +94,7 @@ internal sealed class GpuWindowSurface : IDisposable
         {
             context=Sdl.Check(Sdl.SDL_GL_CreateContext(window));
             MakeCurrent();
-            _=Sdl.SDL_GL_SetSwapInterval(0);
+            _=Sdl.SDL_GL_SetSwapInterval(0); // the application loop turns vsync on for the window that paces it
             gl=GRGlInterface.Create(Sdl.SDL_GL_GetProcAddress) ?? throw new NotSupportedException("Skia could not bind OpenGL.");
             device=GRContext.CreateGl(gl) ?? throw new NotSupportedException("Skia GPU rendering is unavailable.");
             nint address=Sdl.SDL_GL_GetProcAddress("glGetIntegerv");
@@ -131,6 +131,16 @@ internal sealed class GpuWindowSurface : IDisposable
         return surface;
     }
     internal (int Width,int Height) Size=>(width,height);
+    private bool vsync;
+    /// <summary>Make the next presents wait for the display. Cheap when unchanged; drivers may ignore it.</summary>
+    internal void SetVSync(bool value)
+    {
+        if(value==vsync)return;
+        using var previous=new CurrentScope(0);
+        MakeCurrent();
+        _=Sdl.SDL_GL_SetSwapInterval(value?1:0);
+        vsync=value;
+    }
     internal void Present()
     {
         MakeCurrent();

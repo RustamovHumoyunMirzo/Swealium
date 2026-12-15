@@ -149,6 +149,6 @@ animation.Resume();
 animation.Advance(TimeSpan.FromMilliseconds(250)); // Completed, Value == 100
 ```
 
-Automatic timing uses monotonic Stopwatch timestamps and catches up after slow frames. It shares the application's approximately 16 ms frame loop, not a real-time or refresh-rate guarantee. Hidden/minimized windows skip drawing but application animations keep advancing while the session has live windows. Manual hosts choose their own update cadence and must call Dispose/Cancel themselves; no SDL initialization is required.
+Automatic timing uses monotonic Stopwatch timestamps and catches up after slow frames. It advances once per frame of the application loop, which follows the display's refresh rate (see [frame pacing](rendering.md#frame-pacing)); that is not a real-time guarantee. Hidden/minimized windows skip drawing but application animations keep advancing while the session has live windows. Manual hosts choose their own update cadence and must call Dispose/Cancel themselves; no SDL initialization is required.
 
 Run `dotnet run --project samples/Swealium.Sample -c Release -- --animation-demo` for movement, color, shadow and opacity with restart, pause/resume, seek, finish, cancel and playback-rate controls. The regression suite uses a manual clock for exact boundaries and headless application sessions for real UI-loop/async/shutdown behavior.

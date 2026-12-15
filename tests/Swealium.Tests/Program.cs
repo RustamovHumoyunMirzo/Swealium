@@ -155,6 +155,8 @@ Run("window manager requests never throw when refused",Swealium.Tests.CoreFixTes
 Run("popup modality: blocking, swallowed outside presses, window interactions, focus trap",Swealium.Tests.ModalityTests.Popups);
 Run("modal popups block window close requests and other windows; OS window events dismiss",Swealium.Tests.ModalityTests.NativeBlocking);
 Run("dock maximize: layout, window, gestures, strip button, double-click, restore on edits, save and restore",Swealium.Tests.ModalityTests.DockMaximize);
+Run("frame pacing: display rate, limits, vsync slack and late frames",Swealium.Tests.FramePacingTests.Pacer);
+Run("frame pacing in Run: several windows share the full rate, limits apply",Swealium.Tests.FramePacingTests.InsideRun);
 Run("platform services before Run: device facts, fonts, appearance, validation",Swealium.Tests.PlatformTests.OutsideRun);
 Run("platform services in Run: displays, screen pointer, events, window icon",Swealium.Tests.PlatformTests.InsideRun);
 Run("check box and radio accessibility roles, checked/mixed states and invoke",Swealium.Tests.ToggleTests.Accessibility);

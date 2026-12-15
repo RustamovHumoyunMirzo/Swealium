@@ -36,6 +36,23 @@ public static unsafe class SwealiumApplication
         get { VerifyAccess(); return hardwareAcceleration; }
         set { VerifyAccess(); if (Volatile.Read(ref running) != 0) throw new InvalidOperationException("Set HardwareAcceleration before Run."); hardwareAcceleration = value; }
     }
+    private static float frameRateLimit;
+    /// <summary>
+    /// The most frames per second the event loop renders, or 0 (the default) to follow the refresh rate of the
+    /// display showing the windows. Limits above the refresh rate have no effect. Lower values save power in
+    /// applications that do not need smooth motion. May change on the UI thread at any time.
+    /// </summary>
+    public static float FrameRateLimit
+    {
+        get => Volatile.Read(ref frameRateLimit);
+        set
+        {
+            VerifyAccess();
+            if (!float.IsFinite(value) || value < 0 || (value > 0 && value < 1))
+                throw new ArgumentOutOfRangeException(nameof(value), "Use 0 to follow the display, or a limit of at least 1 frame per second.");
+            Volatile.Write(ref frameRateLimit, value);
+        }
+    }
     private static Session? current;
     private static bool watching;
     internal static void VerifyAnimationAccess()
@@ -214,9 +231,9 @@ public static unsafe class SwealiumApplication
             SynchronizationContext.SetSynchronizationContext(session);
             var first = new SwealiumWindow(options);
             configure?.Invoke(first);
+            var pacer = new FramePacer();
             while (session.Windows.Count > 0 || session.HasPendingCallbacks)
             {
-                long frameStart = Stopwatch.GetTimestamp();
                 session.Drain();
                 session.CloseRequested();
                 while (Sdl.SDL_PollEvent(out var e))
@@ -241,11 +258,31 @@ public static unsafe class SwealiumApplication
                 if(session.Windows.Count>0)
                     foreach(var animation in session.Animations.ToArray())
                         if(session.Animations.Contains(animation))animation.Tick(animationTime);
+                var (pacing, displayRate) = background ? (null, 0) : PacingWindow(session);
+                bool vsync = pacing is not null && pacing.IsHardwareAccelerated && FramePacer.UsesVSync(displayRate, FrameRateLimit);
                 if (!background)
+                {
+                    // Only one swap per pass waits for the display. Two waiting swaps would halve the frame rate.
                     foreach (var window in session.Windows.Values.ToArray())
-                        if (!window.IsDisposed && !window.IsCloseRequested) window.Render();
+                        if (!ReferenceEquals(window, pacing) && !window.IsDisposed && !window.IsCloseRequested)
+                        {
+                            window.SetVSync(false);
+                            window.Render();
+                        }
+                    // It goes last, so the other windows' frames are not held back by the wait.
+                    if (pacing is { IsDisposed: false, IsCloseRequested: false })
+                    {
+                        pacing.SetVSync(vsync);
+                        pacing.Render();
+                    }
+                }
                 session.CloseRequested();
-                Sdl.SDL_Delay(background ? 50u : (uint)Math.Max(1, 16 - Stopwatch.GetElapsedTime(frameStart).TotalMilliseconds));
+                if (background) Sdl.SDL_Delay(50);
+                else
+                {
+                    long wait = pacer.Delay(Stopwatch.GetTimestamp(), FramePacer.TargetRate(displayRate, FrameRateLimit), vsync);
+                    if (wait > 0) Sdl.SDL_DelayPrecise((ulong)(wait * (1e9 / Stopwatch.Frequency)));
+                }
             }
         }
         catch (Exception error) { failure = error; }
@@ -274,6 +311,26 @@ public static unsafe class SwealiumApplication
             finally { Volatile.Write(ref running, 0); }
         }
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    /// <summary>
+    /// The window whose display sets the frame rate: the visible one on the fastest display, preferring the focused
+    /// window. Null with a rate of 0 when no window can be seen (minimized, hidden or fully covered).
+    /// </summary>
+    private static (SwealiumWindow? Window, double Rate) PacingWindow(Session session)
+    {
+        SwealiumWindow? best = null;
+        double rate = 0;
+        foreach (var window in session.Windows.Values)
+        {
+            if (window.IsDisposed || window.IsCloseRequested) continue;
+            var flags = window.Flags;
+            if ((flags & (WindowFlags.Minimized | WindowFlags.Occluded)) != 0 || !flags.HasFlag(WindowFlags.Visible)) continue;
+            var mode = Sdl.SDL_GetCurrentDisplayMode(Sdl.SDL_GetDisplayForWindow(window.NativeHandle));
+            double own = mode != null && float.IsFinite(mode->RefreshRate) ? mode->RefreshRate : 0;
+            if (best is null || own > rate || (own == rate && window.HasFocus)) { best = window; rate = own; }
+        }
+        return (best, rate);
     }
 
     private sealed class Session : SynchronizationContext

@@ -3738,6 +3738,7 @@ public static class Swealium.SwealiumApplication
 {
     public static Swealium.SwealiumWindow? ActiveWindow { get; }
     public static bool AntiAliasing { get; set; }
+    public static float FrameRateLimit { get; set; }
     public static bool HardwareAcceleration { get; set; }
     public static bool IsInBackground { get; }
     public static bool IsMobile { get; }

@@ -19,6 +19,7 @@ Static owner of one managed SDL session.
 | Exit() | void | Requests closure of all current windows; Closing can cancel |
 | IsMobile | bool, static | True on Android and iOS |
 | IsInBackground | bool, static | True from EnteringBackground (or Terminating) until EnteredForeground; frames are not rendered meanwhile |
+| FrameRateLimit | float, static get/set | Most frames rendered per second; 0 (default) follows the display's refresh rate. Finite, 0 or at least 1, otherwise ArgumentOutOfRangeException. Limits above the refresh rate have no effect. UI thread during a session |
 | LifecycleChanged | Action&lt;ApplicationLifecycle&gt;, static | UI-thread lifecycle notifications; handlers persist across sessions |
 
 Only one Run may be active. Nested/concurrent Run throws InvalidOperationException. On iOS, Run calls SDL_RunApp to enter UIKit and runs the session inside it; call it from Main. On Android, call it from an SDLActivity subclass's Main override, which runs on SDL's main thread. See the [mobile guide](../mobile.md). Exceptions escaping configure/UI callbacks terminate the session; cleanup is attempted before the first failure is rethrown.

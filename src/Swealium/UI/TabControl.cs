@@ -96,6 +96,8 @@ public class TabControl : Container
     private float stripOffset;
     // Pointer state.
     private Point? hover;
+    /// <summary>Null also while the pointer is over the selected content: going there from the strip raises no Leave here, because the content is a child.</summary>
+    private Point? HoverPoint => hosted is { IsPointerOver: true } ? null : hover;
     private PointerId? pressPointer;
     private int pressedTab = -1;
     private Part pressedPart;
@@ -455,7 +457,7 @@ public class TabControl : Container
         }
         return (Part.None, -1);
     }
-    private bool CloseVisible(int i) => closeVisibility == TabCloseButtonVisibility.Always || i == selectedIndex || (hover is { } h && TabRect(i).Contains(h));
+    private bool CloseVisible(int i) => closeVisibility == TabCloseButtonVisibility.Always || i == selectedIndex || (HoverPoint is { } h && TabRect(i).Contains(h));
 
     // Layout.
     protected override Size MeasureContent(Size available)
@@ -505,7 +507,7 @@ public class TabControl : Container
                 if (Main(tab) + (Horizontal ? tab.Width : tab.Height) < Main(tabArea) || Main(tab) > Main(tabArea) + (Horizontal ? tabArea.Width : tabArea.Height)) continue;
                 var item = Items[i];
                 bool selected = i == selectedIndex, itemEnabled = enabled && item.IsEnabled;
-                bool hovered = itemEnabled && hover is { } h && tab.Contains(h), pressed = itemEnabled && pressedTab == i && pressedPart == Part.Tab;
+                bool hovered = itemEnabled && HoverPoint is { } h && tab.Contains(h), pressed = itemEnabled && pressedTab == i && pressedPart == Part.Tab;
                 if (headerStyle == TabHeaderStyle.Card && selected) DrawCard(context, tab, enabled ? SelectedTabBackground ?? (ContentBackground.A > 0 ? ContentBackground : Color.White) : Fade(Color.White));
                 else if (!(headerStyle == TabHeaderStyle.Pill && selected))
                 {
@@ -537,7 +539,7 @@ public class TabControl : Container
         if (addVisible)
         {
             Rect add = AddRect;
-            if (enabled && hover is { } h && add.Contains(h)) context.FillRectangle(Shrink(add), HoverTabBackground, TabRadii);
+            if (enabled && HoverPoint is { } h && add.Contains(h)) context.FillRectangle(Shrink(add), HoverTabBackground, TabRadii);
             float cx = add.X + add.Width / 2, cy = add.Y + add.Height / 2, s = 6;
             Color c = enabled ? Foreground : Fade(Foreground);
             context.DrawLine(new(cx - s, cy), new(cx + s, cy), c, 1.5f);
@@ -577,7 +579,7 @@ public class TabControl : Container
     };
     private void DrawClose(DrawingContext context, Rect r, bool enabled, bool onPill)
     {
-        if (enabled && hover is { } h && r.Contains(h)) context.FillRectangle(r, CloseButtonHoverBackground, new CornerRadii(r.Width / 2));
+        if (enabled && HoverPoint is { } h && r.Contains(h)) context.FillRectangle(r, CloseButtonHoverBackground, new CornerRadii(r.Width / 2));
         Color c = onPill ? PillForeground : CloseButtonColor;
         if (!enabled) c = Fade(c);
         float s = r.Width * .22f, cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;

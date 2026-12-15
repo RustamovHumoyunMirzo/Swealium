@@ -219,6 +219,8 @@ public partial class SwealiumWindow : IDisposable
         ClientSize = new(width, height);
         if (Content is { } root) LayoutEngine.Layout(root, ClientSize);
     }
+    /// <summary>Whether presenting this window waits for the display. No effect without GPU rendering.</summary>
+    internal void SetVSync(bool value) => gpu?.SetVSync(value);
     /// <summary>Render one frame on the UI thread.</summary>
     public void Render()
     {
@@ -418,7 +420,10 @@ public partial class SwealiumWindow : IDisposable
         }
         if (e.Type == 0x210) { HandleNativeCloseRequest(); return; }
         // Moving, minimizing, maximizing, restoring, going full screen or pressing a custom title bar closes light-dismiss popups.
-        if (e.Type is 0x205 or 0x209 or 0x20a or 0x20b or 0x211 or 0x217 or 0x218 && Input.OpenPopups.Count > 0) HandleWindowInteraction();
+        if (e.Type is 0x205 or 0x209 or 0x20a or 0x20b or 0x217 or 0x218 && Input.OpenPopups.Count > 0) HandleWindowInteraction();
+        // SDL reports hit tests outside the client area on a press, but on Windows on every pointer move over a custom title bar
+        // too, where presses come from WindowsMessageFilter instead: a menu must not close because the pointer crossed the bar.
+        if (e.Type is 0x211 && !OperatingSystem.IsWindows() && Input.OpenPopups.Count > 0) HandleWindowInteraction();
         if (e.Type is 0x2000 or 0x2001) ReleaseSurface();
         HandleWindowEvent(e);
         if (disposed || IsCloseRequested) return;

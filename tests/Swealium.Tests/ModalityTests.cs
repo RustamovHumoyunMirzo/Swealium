@@ -106,13 +106,19 @@ internal static class ModalityTests
             // Moving, minimizing and maximizing close light-dismiss popups, modal or not.
             popup.IsLightDismissEnabled = true;
             popup.Modality = PopupModality.NonModal;
-            foreach (uint type in new uint[] { 0x205, 0x209, 0x20a, 0x211, 0x217 })
+            foreach (uint type in new uint[] { 0x205, 0x209, 0x20a, 0x217 })
             {
                 reason = null;
                 popup.Open(anchor);
                 window.HandleSdlEvent(WindowEvent(window, type));
                 Check(!popup.IsOpen && reason == PopupCloseReason.WindowInteraction, $"Window event 0x{type:x} closes the popup");
             }
+
+            // A hit test of the custom title bar is a press, except on Windows, where moving over the bar raises it too.
+            popup.Open(anchor);
+            window.HandleSdlEvent(WindowEvent(window, 0x211));
+            Check(popup.IsOpen == OperatingSystem.IsWindows(), "Moving over a custom title bar keeps popups open on Windows");
+            popup.Close();
 
             // An application-modal popup blocks the other windows: closing one closes the popup instead.
             var second = SwealiumApplication.CreateWindow(new WindowOptions { Title = "Second" });

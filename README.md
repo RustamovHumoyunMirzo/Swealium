@@ -75,7 +75,7 @@ The [documentation index](docs/README.md) is the place to start. It is organised
 
 ## Platform status
 
-Swealium 0.9.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows.
+Swealium 0.10.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iOS in preview. Every push runs the full headless test suite, every demo, and a package-consumer smoke test on Windows, Linux, and macOS (Intel), and builds the Android and iOS sample apps; Windows x64 has also been verified with real, visible windows.
 
 ✅ supported and exercised in CI · ⚠️ available but preview or not yet exercised · ❌ not supported
 
@@ -101,7 +101,9 @@ Swealium 0.9.0 targets .NET 10 on Windows, Linux, and macOS, with Android and iO
 
 The [platform guide](docs/platforms.md) lists dependencies, deployment notes, and the honest limits of what has been verified; [mobile](docs/mobile.md) covers Android and iOS setup, and [rendering](docs/rendering.md) the GPU and fallback paths.
 
-Version 0.9.0 adds Slider (with a two-thumb range mode), ComboBox, DatePicker and ColorPicker on a new popup layer, TreeView, DataGrid, TabControl, Accordion, Splitter, ProgressView and a docking system, a MenuBar with access keys plus context menus and menu buttons, ToolTip, ContentDialog, custom window chrome with TitleBar and managed window moves for docking, RenderSurface and RenderTexture for low-level rendering with a C API for native code, modal popups that block the window's native controls, maximizable, full-screen dock panels, and native platform services: the screen pointer, displays, system theme and fonts, file dialogs, notifications and tray icons. Version 0.5.0 added CheckBox, RadioButton and ToggleSwitch, TextBox input types with mobile keyboards and a number spinner, customizable carets and selection, drag and drop, and Android and iOS support (preview). The [changelog](CHANGELOG.md) lists every change.
+Version 0.10.0 renders at the display's refresh rate instead of about 60 frames per second, with an optional `SwealiumApplication.FrameRateLimit`.
+
+Version 0.9.0 added Slider (with a two-thumb range mode), ComboBox, DatePicker and ColorPicker on a new popup layer, TreeView, DataGrid, TabControl, Accordion, Splitter, ProgressView and a docking system, a MenuBar with access keys plus context menus and menu buttons, ToolTip, ContentDialog, custom window chrome with TitleBar and managed window moves for docking, RenderSurface and RenderTexture for low-level rendering with a C API for native code, modal popups that block the window's native controls, maximizable, full-screen dock panels, and native platform services: the screen pointer, displays, system theme and fonts, file dialogs, notifications and tray icons. Version 0.5.0 added CheckBox, RadioButton and ToggleSwitch, TextBox input types with mobile keyboards and a number spinner, customizable carets and selection, drag and drop, and Android and iOS support (preview). The [changelog](CHANGELOG.md) lists every change.
 
 ## Building from source
 

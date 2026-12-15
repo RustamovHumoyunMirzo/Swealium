@@ -57,3 +57,20 @@ dotnet run --project tests/Swealium.Tests -c Release -- --gpu-rendering
 This explicit check requires GPU-backed Skia and fails on fallback. It exercises two windows, resizing, disposal, and framebuffer pixel readback/orientation. Windows has been checked locally; Linux, macOS, Android, and iOS GPU behavior still needs platform runtime verification. Headless dummy-driver tests validate fallback, not GPU execution.
 
 Backend integration follows [SDL GL context creation](https://wiki.libsdl.org/SDL3/SDL_GL_CreateContext), [SDL GL attributes](https://wiki.libsdl.org/SDL3/SDL_GLAttr), and [Skia GPU surface wrapping](https://learn.microsoft.com/en-us/dotnet/api/skiasharp.sksurface).
+
+## Frame pacing
+
+The application loop renders every visible window once per frame, at the refresh rate of the display showing them: 60, 120, 144 Hz and so on. Animations and continuously updated render surfaces advance at the same rate.
+
+- **GPU windows** wait for vertical sync when they present. With several windows open, only one of them waits (the one on the fastest display, preferring the focused window), so they share the full rate instead of dividing it.
+- **Software-rendered windows**, and drivers that ignore vsync, follow a precise timer at the display's rate.
+- When no window can be seen (minimized, hidden or fully covered), the loop runs at 60 passes per second without waiting for a display. In the background on Android and iOS it idles at 20 and draws nothing.
+- A display that reports no refresh rate counts as 60 Hz.
+
+Set a lower limit to save power when an application does not need smooth motion:
+
+```csharp
+SwealiumApplication.FrameRateLimit = 60; // 0, the default, follows the display
+```
+
+The graphics driver can lower the rate further, and Swealium cannot raise it: NVIDIA laptops, for example, may limit applications on battery power (Battery Boost).
